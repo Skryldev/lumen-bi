@@ -1,0 +1,104 @@
+@import 'tailwindcss';
+@import './tokens.css';
+@import '@fontsource-variable/inter';
+@import '@fontsource/vazirmatn/400.css';
+@import '@fontsource/vazirmatn/500.css';
+@import '@fontsource/vazirmatn/700.css';
+
+/*
+ * Map tokens into Tailwind v4 utilities. `inline` keeps var() references so
+ * .dark swaps propagate without regenerating utilities.
+ */
+@theme inline {
+  --color-primary: var(--lumen-primary);
+  --color-primary-hover: var(--lumen-primary-hover);
+  --color-primary-active: var(--lumen-primary-active);
+  --color-primary-fg: var(--lumen-primary-fg);
+  --color-primary-subtle: var(--lumen-primary-subtle);
+  --color-accent: var(--lumen-accent);
+
+  --color-bg: var(--lumen-bg);
+  --color-surface: var(--lumen-surface);
+  --color-surface-2: var(--lumen-surface-2);
+  --color-border: var(--lumen-border);
+  --color-border-strong: var(--lumen-border-strong);
+  --color-fg: var(--lumen-fg);
+  --color-fg-muted: var(--lumen-fg-muted);
+  --color-fg-subtle: var(--lumen-fg-subtle);
+
+  --color-success: var(--lumen-success);
+  --color-success-subtle: var(--lumen-success-subtle);
+  --color-warning: var(--lumen-warning);
+  --color-warning-subtle: var(--lumen-warning-subtle);
+  --color-danger: var(--lumen-danger);
+  --color-danger-subtle: var(--lumen-danger-subtle);
+  --color-info: var(--lumen-info);
+  --color-info-subtle: var(--lumen-info-subtle);
+
+  --text-2xs: var(--text-2xs);
+  --text-xs: var(--text-xs);
+  --text-sm: var(--text-sm);
+  --text-base: var(--text-base);
+  --text-lg: var(--text-lg);
+  --text-xl: var(--text-xl);
+  --text-2xl: var(--text-2xl);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+
+  --font-sans: 'Vazirmatn', 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --font-latin: 'Inter Variable', 'Inter', system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    /* Persian and Latin both render with Latin digits; language glyphs come
+       from Vazirmatn (fa) / Inter (en) automatically via unicode-range. */
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--lumen-bg);
+    color: var(--lumen-fg);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+
+  /* Visible focus rings everywhere — a11y baseline. */
+  :focus-visible {
+    outline: 2px solid var(--lumen-primary);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  /* Tabular numbers for any data cell. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    background: var(--lumen-primary-subtle);
+    color: var(--lumen-fg);
+  }
+}
+
+@layer utilities {
+  /* Reduced motion: global kill-switch for decorative animation. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

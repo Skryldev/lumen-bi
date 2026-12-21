@@ -1,0 +1,104 @@
+# join-three-hop
+# regions is three hops away; all three are generated in order.
+SQL SELECT "regions"."name" AS "regions.name", COUNT(DISTINCT "orders"."customer_id") AS "orders.distinct_customers" FROM "orders" LEFT JOIN "products" AS "products" ON "orders"."id" = "products"."order_id" LEFT JOIN "categories" AS "categories" ON "products"."category_id" = "categories"."id" LEFT JOIN "regions" AS "regions" ON "categories"."region_id" = "regions"."id" GROUP BY "regions"."name" LIMIT 100
+PARAMS []
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "orders",
+  "scan": {
+    "model": "orders",
+    "table": "orders"
+  },
+  "joins": [
+    {
+      "edge": {
+        "id": "j-002-orders-products",
+        "from_model": "orders",
+        "to_model": "products",
+        "type": "left",
+        "cardinality": "one_to_many",
+        "from_column": "id",
+        "to_column": "order_id"
+      },
+      "forward": true,
+      "from_model": "orders",
+      "to_model": "products",
+      "cardinality": "one_to_many",
+      "to_table": "products"
+    },
+    {
+      "edge": {
+        "id": "j-003-products-categories",
+        "from_model": "products",
+        "to_model": "categories",
+        "type": "left",
+        "cardinality": "many_to_one",
+        "from_column": "category_id",
+        "to_column": "id"
+      },
+      "forward": true,
+      "from_model": "products",
+      "to_model": "categories",
+      "cardinality": "many_to_one",
+      "to_table": "categories"
+    },
+    {
+      "edge": {
+        "id": "j-004-categories-regions",
+        "from_model": "categories",
+        "to_model": "regions",
+        "type": "left",
+        "cardinality": "many_to_one",
+        "from_column": "region_id",
+        "to_column": "id"
+      },
+      "forward": true,
+      "from_model": "categories",
+      "to_model": "regions",
+      "cardinality": "many_to_one",
+      "to_table": "regions"
+    }
+  ],
+  "dimensions": [
+    {
+      "field": {
+        "model": "regions",
+        "name": "name",
+        "column": "name",
+        "type": "string"
+      },
+      "label": "regions.name"
+    }
+  ],
+  "measures": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "distinct_customers",
+        "column": "customer_id",
+        "type": ""
+      },
+      "agg": "count_distinct",
+      "label": "orders.distinct_customers"
+    }
+  ],
+  "filters": [],
+  "sort": [],
+  "limit": 100,
+  "complexity": {
+    "joins": 3,
+    "filters": 0,
+    "group_bys": 1,
+    "measures": 1,
+    "sorts": 0,
+    "points": 14
+  },
+  "diagnostics": [
+    {
+      "code": "fan_out_distinct_only",
+      "severity": "info",
+      "message": "relationship orders → products is one_to_many; only count_distinct measures are exact across it"
+    }
+  ]
+}

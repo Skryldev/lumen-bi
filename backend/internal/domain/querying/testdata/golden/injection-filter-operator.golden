@@ -1,0 +1,5 @@
+# injection-filter-operator
+# a hostile operator.
+ERROR INVALID_SPEC
+filter "status": unsupported operator "= 1 OR 1=1 --"
+DETAILS [{"key":"loc","value":"filters[0]"}]

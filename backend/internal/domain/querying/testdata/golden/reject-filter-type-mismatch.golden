@@ -1,0 +1,4 @@
+# reject-filter-type-mismatch
+# a numeric comparison on a text field.
+ERROR INVALID_SPEC
+filter value of type number does not fit the string field

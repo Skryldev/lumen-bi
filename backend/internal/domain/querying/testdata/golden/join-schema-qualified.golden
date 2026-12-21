@@ -1,0 +1,67 @@
+# join-schema-qualified
+# a model in a non-public schema is referenced with its schema; the base table too.
+SQL SELECT "customers"."country" AS "customers.country", SUM("analytics"."orders"."total_cents") AS "orders.total_cents_sum" FROM "analytics"."orders" LEFT JOIN "sales"."customers" AS "customers" ON "analytics"."orders"."customer_id" = "customers"."id" GROUP BY "customers"."country" LIMIT 100
+PARAMS []
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "orders",
+  "scan": {
+    "model": "orders",
+    "schema": "analytics",
+    "table": "orders"
+  },
+  "joins": [
+    {
+      "edge": {
+        "id": "j-001-orders-customers",
+        "from_model": "orders",
+        "to_model": "customers",
+        "type": "left",
+        "cardinality": "many_to_one",
+        "from_column": "customer_id",
+        "to_column": "id"
+      },
+      "forward": true,
+      "from_model": "orders",
+      "to_model": "customers",
+      "cardinality": "many_to_one",
+      "to_schema": "sales",
+      "to_table": "customers"
+    }
+  ],
+  "dimensions": [
+    {
+      "field": {
+        "model": "customers",
+        "name": "country",
+        "column": "country",
+        "type": "string"
+      },
+      "label": "customers.country"
+    }
+  ],
+  "measures": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "total_cents_sum",
+        "column": "total_cents",
+        "type": ""
+      },
+      "agg": "sum",
+      "label": "orders.total_cents_sum"
+    }
+  ],
+  "filters": [],
+  "sort": [],
+  "limit": 100,
+  "complexity": {
+    "joins": 1,
+    "filters": 0,
+    "group_bys": 1,
+    "measures": 1,
+    "sorts": 0,
+    "points": 6
+  }
+}

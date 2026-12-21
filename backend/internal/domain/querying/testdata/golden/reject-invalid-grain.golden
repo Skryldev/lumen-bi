@@ -1,0 +1,4 @@
+# reject-invalid-grain
+# a grain on a non-time dimension.
+ERROR INVALID_SPEC
+grain is only valid on time dimensions ("status" is string)

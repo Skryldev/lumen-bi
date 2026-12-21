@@ -1,0 +1,5 @@
+# reject-broken-policy
+# a row policy that cannot be applied fails closed: the query is refused, never widened.
+ERROR POLICY_BROKEN
+a row policy that applies to you cannot be applied to this query; an administrator must fix it
+DETAILS [{"key":"field","value":"placed_at"},{"key":"op","value":"relative"},{"key":"reason","value":"filter \"placed_at\": invalid relative range \"whenever\""}]

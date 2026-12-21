@@ -1,0 +1,5 @@
+# reject-no-join-path
+# a model nothing connects to.
+ERROR NO_JOIN_PATH
+model "island" is not connected to "orders" by any relationship
+DETAILS [{"key":"base","value":"orders"},{"key":"model","value":"island"}]

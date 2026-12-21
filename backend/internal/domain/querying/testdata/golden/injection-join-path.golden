@@ -1,0 +1,5 @@
+# injection-join-path
+# a hostile entry in an explicit join path.
+ERROR INVALID_SPEC
+invalid model "products\") OR 1=1 --" in an explicit join path
+DETAILS [{"key":"loc","value":"join_paths"}]

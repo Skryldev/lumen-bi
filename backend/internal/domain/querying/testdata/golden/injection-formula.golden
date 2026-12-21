@@ -1,0 +1,4 @@
+# injection-formula
+# a derived-measure formula that tries to carry SQL.
+ERROR INVALID_EXPRESSION
+measure "orders.evil" is invalid: measure "evil": expression contains forbidden sequence "--"

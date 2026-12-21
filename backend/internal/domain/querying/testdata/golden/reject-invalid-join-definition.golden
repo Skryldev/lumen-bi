@@ -1,0 +1,5 @@
+# reject-invalid-join-definition
+# a relationship with an unknown cardinality is ignored until a query needs it.
+ERROR INVALID_JOIN_DEFINITION
+no usable relationship connects "x" to "orders": the relationship orders → x (orders.x_id = x.id) is ignored because its cardinality "sometimes" is unknown
+DETAILS [{"key":"base","value":"orders"},{"key":"model","value":"x"},{"key":"reason","value":"its cardinality \"sometimes\" is unknown"},{"key":"relationship","value":"j-bad"}]

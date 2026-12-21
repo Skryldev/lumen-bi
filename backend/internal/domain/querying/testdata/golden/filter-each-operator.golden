@@ -1,0 +1,224 @@
+# filter-each-operator
+# every operator, each on a field of a fitting type.
+SQL SELECT "events"."status" AS "events.status", SUM("events"."amount") AS "events.sum" FROM "events" WHERE "events"."active" IS NOT TRUE AND "events"."active" IS TRUE AND "events"."amount" > $1 AND "events"."amount" >= $2 AND "events"."amount" < $3 AND "events"."amount" <= $4 AND "events"."note" ILIKE '%' || $5 || '%' AND "events"."note" IS NULL AND "events"."note" IS NOT NULL AND "events"."note" ILIKE $6 || '%' AND "events"."status" = $7 AND "events"."status" IN ($8, $9) AND "events"."status" <> $10 AND "events"."status" NOT IN ($11) GROUP BY "events"."status" LIMIT 100
+PARAMS [100.5,0,10000,9999.99,"rush","INV","paid","paid","pending","void","void"]
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "events",
+  "scan": {
+    "model": "events",
+    "table": "events"
+  },
+  "joins": [],
+  "dimensions": [
+    {
+      "field": {
+        "model": "events",
+        "name": "status",
+        "column": "status",
+        "type": "string"
+      },
+      "label": "events.status"
+    }
+  ],
+  "measures": [
+    {
+      "field": {
+        "model": "events",
+        "name": "sum",
+        "column": "amount",
+        "type": ""
+      },
+      "agg": "sum",
+      "label": "events.sum"
+    }
+  ],
+  "filters": [
+    {
+      "field": {
+        "model": "events",
+        "name": "active",
+        "column": "active",
+        "type": "boolean"
+      },
+      "op": "is_false",
+      "values": [],
+      "source": "user"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "active",
+        "column": "active",
+        "type": "boolean"
+      },
+      "op": "is_true",
+      "values": [],
+      "source": "user"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "amount",
+        "column": "amount",
+        "type": "number"
+      },
+      "op": "gt",
+      "values": [
+        100.5
+      ],
+      "source": "user"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "amount",
+        "column": "amount",
+        "type": "number"
+      },
+      "op": "gte",
+      "values": [
+        0
+      ],
+      "source": "user"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "amount",
+        "column": "amount",
+        "type": "number"
+      },
+      "op": "lt",
+      "values": [
+        10000
+      ],
+      "source": "user"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "amount",
+        "column": "amount",
+        "type": "number"
+      },
+      "op": "lte",
+      "values": [
+        9999.99
+      ],
+      "source": "user"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "note",
+        "column": "note",
+        "type": "string"
+      },
+      "op": "contains",
+      "values": [
+        "rush"
+      ],
+      "source": "user"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "note",
+        "column": "note",
+        "type": "string"
+      },
+      "op": "is_null",
+      "values": [],
+      "source": "user"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "note",
+        "column": "note",
+        "type": "string"
+      },
+      "op": "not_null",
+      "values": [],
+      "source": "user"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "note",
+        "column": "note",
+        "type": "string"
+      },
+      "op": "starts_with",
+      "values": [
+        "INV"
+      ],
+      "source": "user"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "status",
+        "column": "status",
+        "type": "string"
+      },
+      "op": "eq",
+      "values": [
+        "paid"
+      ],
+      "source": "user"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "status",
+        "column": "status",
+        "type": "string"
+      },
+      "op": "in",
+      "values": [
+        "paid",
+        "pending"
+      ],
+      "source": "user"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "status",
+        "column": "status",
+        "type": "string"
+      },
+      "op": "neq",
+      "values": [
+        "void"
+      ],
+      "source": "user"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "status",
+        "column": "status",
+        "type": "string"
+      },
+      "op": "not_in",
+      "values": [
+        "void"
+      ],
+      "source": "user"
+    }
+  ],
+  "sort": [],
+  "limit": 100,
+  "complexity": {
+    "joins": 0,
+    "filters": 14,
+    "group_bys": 1,
+    "measures": 1,
+    "sorts": 0,
+    "points": 17
+  }
+}

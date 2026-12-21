@@ -1,0 +1,5 @@
+# reject-restricted-field
+# a field hidden by policy cannot be selected, however it is named.
+ERROR RESTRICTED_FIELD
+this query uses fields you do not have access to: customers.country
+DETAILS [{"key":"fields","value":["customers.country"]}]

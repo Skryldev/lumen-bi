@@ -1,0 +1,98 @@
+# aggregation-each
+# every aggregation over one column.
+SQL SELECT "events"."status" AS "events.status", SUM("events"."amount") AS "events.sum", AVG("events"."amount") AS "events.avg", MIN("events"."amount") AS "events.min", MAX("events"."amount") AS "events.max", COUNT("events"."amount") AS "events.count", COUNT(DISTINCT "events"."amount") AS "events.count_distinct" FROM "events" GROUP BY "events"."status" LIMIT 100
+PARAMS []
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "events",
+  "scan": {
+    "model": "events",
+    "table": "events"
+  },
+  "joins": [],
+  "dimensions": [
+    {
+      "field": {
+        "model": "events",
+        "name": "status",
+        "column": "status",
+        "type": "string"
+      },
+      "label": "events.status"
+    }
+  ],
+  "measures": [
+    {
+      "field": {
+        "model": "events",
+        "name": "sum",
+        "column": "amount",
+        "type": ""
+      },
+      "agg": "sum",
+      "label": "events.sum"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "avg",
+        "column": "amount",
+        "type": ""
+      },
+      "agg": "avg",
+      "label": "events.avg"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "min",
+        "column": "amount",
+        "type": ""
+      },
+      "agg": "min",
+      "label": "events.min"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "max",
+        "column": "amount",
+        "type": ""
+      },
+      "agg": "max",
+      "label": "events.max"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "count",
+        "column": "amount",
+        "type": ""
+      },
+      "agg": "count",
+      "label": "events.count"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "count_distinct",
+        "column": "amount",
+        "type": ""
+      },
+      "agg": "count_distinct",
+      "label": "events.count_distinct"
+    }
+  ],
+  "filters": [],
+  "sort": [],
+  "limit": 100,
+  "complexity": {
+    "joins": 0,
+    "filters": 0,
+    "group_bys": 1,
+    "measures": 6,
+    "sorts": 0,
+    "points": 10
+  }
+}

@@ -1,0 +1,6 @@
+# backend/.dockerignore
+bin/
+*.log
+.env*
+coverage/
+README.md

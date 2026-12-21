@@ -1,0 +1,5 @@
+# fan-out-rejected
+# a sum across a one_to_many hop would count rows twice; it is refused and the hop and the measure are named.
+ERROR FAN_OUT_AGGREGATE
+the relationship orders → products (orders.id = products.order_id) is one_to_many: it would duplicate rows and inflate orders.total_cents_sum (sum); only count_distinct measures are unaffected
+DETAILS [{"key":"from","value":"orders"},{"key":"measure","value":"orders.total_cents_sum (sum)"},{"key":"relationship","value":"j-002-orders-products"},{"key":"to","value":"products"}]

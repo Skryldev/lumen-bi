@@ -1,0 +1,5 @@
+# reject-ambiguous-join
+# two equally short paths: the planner never picks one; the candidates are listed.
+ERROR AMBIGUOUS_JOIN_PATH
+2 equally short join paths connect "orders" to "regions"; set join_paths to choose one
+DETAILS [{"key":"candidates","value":["orders -(customer_id = id)-\u003e customers -(region_id = id)-\u003e regions","orders -(id = order_id)-\u003e products -(region_id = id)-\u003e regions"]},{"key":"model","value":"regions"}]

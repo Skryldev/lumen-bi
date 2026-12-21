@@ -1,0 +1,13 @@
+# .dockerignore for the root build context (web image).
+.git
+.github
+backend
+docs
+demo
+node_modules
+frontend/node_modules
+frontend/dist
+Makefile
+docker-compose*.yml
+.env*
+*.md

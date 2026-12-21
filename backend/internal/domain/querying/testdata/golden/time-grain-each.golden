@@ -1,0 +1,99 @@
+# time-grain-each
+# every grain of a time dimension, bucketed with date_trunc; the label carries the grain.
+SQL SELECT date_trunc('hour', "events"."happened_at") AS "events.happened_at@hour", date_trunc('day', "events"."happened_at") AS "events.happened_at@day", date_trunc('week', "events"."happened_at") AS "events.happened_at@week", date_trunc('month', "events"."happened_at") AS "events.happened_at@month", date_trunc('quarter', "events"."happened_at") AS "events.happened_at@quarter", date_trunc('year', "events"."happened_at") AS "events.happened_at@year", SUM("events"."amount") AS "events.sum" FROM "events" GROUP BY date_trunc('hour', "events"."happened_at"), date_trunc('day', "events"."happened_at"), date_trunc('week', "events"."happened_at"), date_trunc('month', "events"."happened_at"), date_trunc('quarter', "events"."happened_at"), date_trunc('year', "events"."happened_at") LIMIT 100
+PARAMS []
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "events",
+  "scan": {
+    "model": "events",
+    "table": "events"
+  },
+  "joins": [],
+  "dimensions": [
+    {
+      "field": {
+        "model": "events",
+        "name": "happened_at",
+        "column": "happened_at",
+        "type": "time"
+      },
+      "grain": "hour",
+      "label": "events.happened_at@hour"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "happened_at",
+        "column": "happened_at",
+        "type": "time"
+      },
+      "grain": "day",
+      "label": "events.happened_at@day"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "happened_at",
+        "column": "happened_at",
+        "type": "time"
+      },
+      "grain": "week",
+      "label": "events.happened_at@week"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "happened_at",
+        "column": "happened_at",
+        "type": "time"
+      },
+      "grain": "month",
+      "label": "events.happened_at@month"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "happened_at",
+        "column": "happened_at",
+        "type": "time"
+      },
+      "grain": "quarter",
+      "label": "events.happened_at@quarter"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "happened_at",
+        "column": "happened_at",
+        "type": "time"
+      },
+      "grain": "year",
+      "label": "events.happened_at@year"
+    }
+  ],
+  "measures": [
+    {
+      "field": {
+        "model": "events",
+        "name": "sum",
+        "column": "amount",
+        "type": ""
+      },
+      "agg": "sum",
+      "label": "events.sum"
+    }
+  ],
+  "filters": [],
+  "sort": [],
+  "limit": 100,
+  "complexity": {
+    "joins": 0,
+    "filters": 0,
+    "group_bys": 6,
+    "measures": 1,
+    "sorts": 0,
+    "points": 13
+  }
+}

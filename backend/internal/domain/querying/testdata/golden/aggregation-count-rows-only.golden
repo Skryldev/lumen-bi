@@ -1,0 +1,48 @@
+# aggregation-count-rows-only
+# COUNT(*) needs no column.
+SQL SELECT "events"."status" AS "events.status", COUNT(*) AS "events.row_count" FROM "events" GROUP BY "events"."status" LIMIT 100
+PARAMS []
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "events",
+  "scan": {
+    "model": "events",
+    "table": "events"
+  },
+  "joins": [],
+  "dimensions": [
+    {
+      "field": {
+        "model": "events",
+        "name": "status",
+        "column": "status",
+        "type": "string"
+      },
+      "label": "events.status"
+    }
+  ],
+  "measures": [
+    {
+      "field": {
+        "model": "events",
+        "name": "row_count",
+        "column": "",
+        "type": ""
+      },
+      "agg": "count",
+      "label": "events.row_count"
+    }
+  ],
+  "filters": [],
+  "sort": [],
+  "limit": 100,
+  "complexity": {
+    "joins": 0,
+    "filters": 0,
+    "group_bys": 1,
+    "measures": 1,
+    "sorts": 0,
+    "points": 3
+  }
+}

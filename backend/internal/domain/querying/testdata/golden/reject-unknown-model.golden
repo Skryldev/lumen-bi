@@ -1,0 +1,4 @@
+# reject-unknown-model
+# the base model does not exist in this semantic version.
+ERROR UNKNOWN_MODEL
+unknown model "nope"

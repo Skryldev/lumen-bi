@@ -1,0 +1,65 @@
+# join-one-to-one
+# a one_to_one relationship allows any aggregate.
+SQL SELECT "invoices"."number" AS "invoices.number", COUNT(*) AS "orders.row_count" FROM "orders" LEFT JOIN "invoices" AS "invoices" ON "orders"."invoice_id" = "invoices"."id" GROUP BY "invoices"."number" LIMIT 100
+PARAMS []
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "orders",
+  "scan": {
+    "model": "orders",
+    "table": "orders"
+  },
+  "joins": [
+    {
+      "edge": {
+        "id": "j-001-orders-invoices",
+        "from_model": "orders",
+        "to_model": "invoices",
+        "type": "left",
+        "cardinality": "one_to_one",
+        "from_column": "invoice_id",
+        "to_column": "id"
+      },
+      "forward": true,
+      "from_model": "orders",
+      "to_model": "invoices",
+      "cardinality": "one_to_one",
+      "to_table": "invoices"
+    }
+  ],
+  "dimensions": [
+    {
+      "field": {
+        "model": "invoices",
+        "name": "number",
+        "column": "number",
+        "type": "string"
+      },
+      "label": "invoices.number"
+    }
+  ],
+  "measures": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "row_count",
+        "column": "",
+        "type": ""
+      },
+      "agg": "count",
+      "label": "orders.row_count"
+    }
+  ],
+  "filters": [],
+  "sort": [],
+  "limit": 100,
+  "complexity": {
+    "joins": 1,
+    "filters": 0,
+    "group_bys": 1,
+    "measures": 1,
+    "sorts": 0,
+    "points": 6
+  }
+}

@@ -1,0 +1,24 @@
+# Lumen BI — Caddy serves the built SPA and proxies /api to the Go API.
+# TLS termination is intentionally out of scope for MVP (ADR-0006); put the
+# stack behind your existing reverse proxy or extend this Caddyfile.
+:80 {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# The API serves every application route under /api (one URL surface for
+	# SPA, Caddy and tests); no prefix stripping here.
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

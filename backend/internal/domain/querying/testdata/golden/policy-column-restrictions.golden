@@ -1,0 +1,55 @@
+# policy-column-restrictions
+# hidden fields are recorded with the policy version; they are part of the plan, and so of the cache key.
+SQL SELECT "orders"."status" AS "orders.status", COUNT(DISTINCT "orders"."customer_id") AS "orders.distinct_customers" FROM "orders" GROUP BY "orders"."status" LIMIT 100
+PARAMS []
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "orders",
+  "scan": {
+    "model": "orders",
+    "table": "orders"
+  },
+  "joins": [],
+  "dimensions": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "status",
+        "column": "status",
+        "type": "string"
+      },
+      "label": "orders.status"
+    }
+  ],
+  "measures": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "distinct_customers",
+        "column": "customer_id",
+        "type": ""
+      },
+      "agg": "count_distinct",
+      "label": "orders.distinct_customers"
+    }
+  ],
+  "filters": [],
+  "sort": [],
+  "limit": 100,
+  "complexity": {
+    "joins": 0,
+    "filters": 0,
+    "group_bys": 1,
+    "measures": 1,
+    "sorts": 0,
+    "points": 5
+  },
+  "restrictions": {
+    "policy_version": "p-7",
+    "hidden": [
+      "customers.country",
+      "orders.total_cents_sum"
+    ]
+  }
+}

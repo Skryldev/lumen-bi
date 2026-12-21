@@ -1,0 +1,31 @@
+?   	github.com/lumenbi/backend/cmd/server	[no test files]
+ok  	github.com/lumenbi/backend/internal/adapters/crypto	(cached)
+ok  	github.com/lumenbi/backend/internal/adapters/http	156.951s
+ok  	github.com/lumenbi/backend/internal/adapters/pgdriver	(cached)
+?   	github.com/lumenbi/backend/internal/adapters/postgres	[no test files]
+?   	github.com/lumenbi/backend/internal/adapters/redis	[no test files]
+?   	github.com/lumenbi/backend/internal/app	[no test files]
+ok  	github.com/lumenbi/backend/internal/arch	0.009s
+ok  	github.com/lumenbi/backend/internal/config	(cached)
+?   	github.com/lumenbi/backend/internal/domain/audit	[no test files]
+?   	github.com/lumenbi/backend/internal/domain/auth	[no test files]
+ok  	github.com/lumenbi/backend/internal/domain/authz	(cached)
+?   	github.com/lumenbi/backend/internal/domain/charts	[no test files]
+?   	github.com/lumenbi/backend/internal/domain/dashboard	[no test files]
+ok  	github.com/lumenbi/backend/internal/domain/datasource	(cached)
+ok  	github.com/lumenbi/backend/internal/domain/governance	(cached)
+ok  	github.com/lumenbi/backend/internal/domain/lineage	(cached)
+ok  	github.com/lumenbi/backend/internal/domain/metrics	(cached)
+ok  	github.com/lumenbi/backend/internal/domain/querying	(cached)
+ok  	github.com/lumenbi/backend/internal/domain/semantic	(cached)
+ok  	github.com/lumenbi/backend/internal/domain/settings	(cached)
+?   	github.com/lumenbi/backend/internal/domain/sharing	[no test files]
+?   	github.com/lumenbi/backend/internal/domain/user	[no test files]
+?   	github.com/lumenbi/backend/internal/ports	[no test files]
+?   	github.com/lumenbi/backend/migrations	[no test files]
+
+# Gate record: go vet exit 0 (empty output = no findings); go test exit 0 (this file).
+# Suite contents: 147 Test functions, 76 t.Run subtests, 4 fuzz targets
+# (golden corpus: 64 cases).
+# Prior failing run of TestMigrationsRoundTrip (57P03 container race) documented in findings.md D5;
+# fix proven with -count=3 (46.8s, all green) before this final full-suite run.

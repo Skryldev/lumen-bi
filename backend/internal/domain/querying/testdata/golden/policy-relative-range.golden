@@ -1,0 +1,87 @@
+# policy-relative-range
+# a relative range in a policy resolves with the same as-of time as the query's own.
+SQL SELECT "orders"."status" AS "orders.status", SUM("orders"."total_cents") AS "orders.total_cents_sum" FROM "orders" WHERE "orders"."placed_at" >= $1 AND "orders"."placed_at" < $2 GROUP BY "orders"."status" LIMIT 100
+PARAMS ["2026-05-17T00:00:00Z","2026-06-16T00:00:00Z"]
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "orders",
+  "scan": {
+    "model": "orders",
+    "table": "orders"
+  },
+  "joins": [],
+  "dimensions": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "status",
+        "column": "status",
+        "type": "string"
+      },
+      "label": "orders.status"
+    }
+  ],
+  "measures": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "total_cents_sum",
+        "column": "total_cents",
+        "type": ""
+      },
+      "agg": "sum",
+      "label": "orders.total_cents_sum"
+    }
+  ],
+  "filters": [],
+  "time_operations": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "placed_at",
+        "column": "placed_at",
+        "type": "time"
+      },
+      "op": "relative",
+      "range": "last_30_days",
+      "from": "2026-05-17T00:00:00Z",
+      "to": "2026-06-16T00:00:00Z",
+      "as_of": "2026-06-15T10:30:00Z"
+    }
+  ],
+  "sort": [],
+  "limit": 100,
+  "complexity": {
+    "joins": 0,
+    "filters": 0,
+    "group_bys": 1,
+    "measures": 1,
+    "sorts": 0,
+    "points": 3
+  },
+  "security": {
+    "policy_version": "p-8",
+    "predicates": [
+      {
+        "field": {
+          "model": "orders",
+          "name": "placed_at",
+          "column": "placed_at",
+          "type": "time"
+        },
+        "op": "relative",
+        "values": [
+          "2026-05-17T00:00:00Z",
+          "2026-06-16T00:00:00Z"
+        ],
+        "source": "policy",
+        "time_op": "last_30_days"
+      }
+    ]
+  },
+  "restrictions": {
+    "policy_version": "p-8",
+    "hidden": []
+  }
+}

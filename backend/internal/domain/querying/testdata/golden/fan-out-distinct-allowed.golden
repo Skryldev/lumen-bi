@@ -1,0 +1,72 @@
+# fan-out-distinct-allowed
+# COUNT(DISTINCT …) is exact across a one_to_many hop; the hop is kept and reported.
+SQL SELECT "products"."name" AS "products.name", COUNT(DISTINCT "orders"."customer_id") AS "orders.distinct_customers" FROM "orders" LEFT JOIN "products" AS "products" ON "orders"."id" = "products"."order_id" GROUP BY "products"."name" LIMIT 100
+PARAMS []
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "orders",
+  "scan": {
+    "model": "orders",
+    "table": "orders"
+  },
+  "joins": [
+    {
+      "edge": {
+        "id": "j-002-orders-products",
+        "from_model": "orders",
+        "to_model": "products",
+        "type": "left",
+        "cardinality": "one_to_many",
+        "from_column": "id",
+        "to_column": "order_id"
+      },
+      "forward": true,
+      "from_model": "orders",
+      "to_model": "products",
+      "cardinality": "one_to_many",
+      "to_table": "products"
+    }
+  ],
+  "dimensions": [
+    {
+      "field": {
+        "model": "products",
+        "name": "name",
+        "column": "name",
+        "type": "string"
+      },
+      "label": "products.name"
+    }
+  ],
+  "measures": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "distinct_customers",
+        "column": "customer_id",
+        "type": ""
+      },
+      "agg": "count_distinct",
+      "label": "orders.distinct_customers"
+    }
+  ],
+  "filters": [],
+  "sort": [],
+  "limit": 100,
+  "complexity": {
+    "joins": 1,
+    "filters": 0,
+    "group_bys": 1,
+    "measures": 1,
+    "sorts": 0,
+    "points": 8
+  },
+  "diagnostics": [
+    {
+      "code": "fan_out_distinct_only",
+      "severity": "info",
+      "message": "relationship orders → products is one_to_many; only count_distinct measures are exact across it"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+# aggregation-sorted-by-measure
+# sorting by an aggregate orders by its output alias.
+SQL SELECT "orders"."status" AS "orders.status", SUM("orders"."total_cents") AS "orders.total_cents_sum" FROM "orders" GROUP BY "orders"."status" ORDER BY "orders.total_cents_sum" DESC LIMIT 100
+PARAMS []
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "orders",
+  "scan": {
+    "model": "orders",
+    "table": "orders"
+  },
+  "joins": [],
+  "dimensions": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "status",
+        "column": "status",
+        "type": "string"
+      },
+      "label": "orders.status"
+    }
+  ],
+  "measures": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "total_cents_sum",
+        "column": "total_cents",
+        "type": ""
+      },
+      "agg": "sum",
+      "label": "orders.total_cents_sum"
+    }
+  ],
+  "filters": [],
+  "sort": [
+    {
+      "label": "orders.total_cents_sum",
+      "desc": true
+    }
+  ],
+  "limit": 100,
+  "complexity": {
+    "joins": 0,
+    "filters": 0,
+    "group_bys": 1,
+    "measures": 1,
+    "sorts": 1,
+    "points": 4
+  }
+}

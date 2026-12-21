@@ -1,0 +1,9 @@
+# oapi-codegen configuration: generates server glue + models from api/openapi.yaml.
+# Run via `make gen` (backend part): go tool oapi-codegen -config oapi-codegen.yaml ../api/openapi.yaml
+package: http
+output: internal/adapters/http/oapi_gen.go
+generate:
+  models: true
+  chi-server: true
+  strict-server: true
+  embedded-spec: true

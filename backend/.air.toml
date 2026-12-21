@@ -1,0 +1,21 @@
+# backend/.air.toml — hot reload config for native dev (`make backend-dev`).
+root = "."
+tmp_dir = "bin"
+
+[build]
+cmd = "go build -o ./bin/lumen-api ./cmd/server"
+bin = "bin/lumen-api"
+full_bin = "bin/lumen-api"
+include_ext = ["go"]
+exclude_dir = ["bin", "sqlc", "node_modules"]
+include_dir = ["cmd", "internal", "migrations"]
+delay = 500
+
+[log]
+time = false
+
+[color]
+main = "magenta"
+watcher = "cyan"
+build = "yellow"
+runner = "green"

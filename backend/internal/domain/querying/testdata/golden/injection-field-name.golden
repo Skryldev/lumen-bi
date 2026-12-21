@@ -1,0 +1,5 @@
+# injection-field-name
+# a field name that tries to end its identifier is rejected before any lookup.
+ERROR INVALID_SPEC
+invalid dimension reference "status\"; DROP TABLE orders; --"
+DETAILS [{"key":"loc","value":"dimensions"}]

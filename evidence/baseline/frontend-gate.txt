@@ -1,0 +1,15 @@
+# Frontend gate — 2026-12-21 (Node v22.24.0, npm 10.9.9)
+
+Environment note: frontend/package-lock.json was MISSING at baseline and was
+regenerated before this gate (see findings.md D1). `npm install` resolved
+from package.json ranges; orval resolved to v8.55.0 within ^8.52.0.
+
+npm run typecheck  → tsc -b: PASS (0 errors)
+npm run lint       → eslint .: PASS (0 errors)
+npm run test       → vitest run: PASS — 7 test files, 35 tests, 0 failed
+npm run build      → tsc -b && vite build: PASS (2.56s)
+                     warning: one chunk >500 kB after minification
+                     (code-splitting debt — tracked in repository-assessment §4.4)
+node scripts/check-i18n.mjs → i18n keys: en=739 fa=739 — translation completeness: OK
+
+RESULT: PASS

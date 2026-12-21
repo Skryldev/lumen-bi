@@ -1,0 +1,4 @@
+# reject-metric-cycle
+# two derived measures that reference each other.
+ERROR METRIC_CYCLE
+measures and metrics reference each other in a cycle: cyclic metric dependency involving "orders.a"

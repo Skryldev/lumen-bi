@@ -1,0 +1,75 @@
+# aggregation-across-relationships
+# measures of the base model and of a joined model in one query.
+SQL SELECT "orders"."status" AS "orders.status", SUM("orders"."total_cents") AS "orders.total_cents_sum", SUM("customers"."id") AS "customers.credit_sum" FROM "orders" LEFT JOIN "customers" AS "customers" ON "orders"."customer_id" = "customers"."id" GROUP BY "orders"."status" LIMIT 100
+PARAMS []
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "orders",
+  "scan": {
+    "model": "orders",
+    "table": "orders"
+  },
+  "joins": [
+    {
+      "edge": {
+        "id": "j-001-orders-customers",
+        "from_model": "orders",
+        "to_model": "customers",
+        "type": "left",
+        "cardinality": "many_to_one",
+        "from_column": "customer_id",
+        "to_column": "id"
+      },
+      "forward": true,
+      "from_model": "orders",
+      "to_model": "customers",
+      "cardinality": "many_to_one",
+      "to_table": "customers"
+    }
+  ],
+  "dimensions": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "status",
+        "column": "status",
+        "type": "string"
+      },
+      "label": "orders.status"
+    }
+  ],
+  "measures": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "total_cents_sum",
+        "column": "total_cents",
+        "type": ""
+      },
+      "agg": "sum",
+      "label": "orders.total_cents_sum"
+    },
+    {
+      "field": {
+        "model": "customers",
+        "name": "credit_sum",
+        "column": "id",
+        "type": ""
+      },
+      "agg": "sum",
+      "label": "customers.credit_sum"
+    }
+  ],
+  "filters": [],
+  "sort": [],
+  "limit": 100,
+  "complexity": {
+    "joins": 1,
+    "filters": 0,
+    "group_bys": 1,
+    "measures": 2,
+    "sorts": 0,
+    "points": 7
+  }
+}

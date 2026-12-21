@@ -1,0 +1,76 @@
+# metric-derived-simple
+# a derived measure is expanded: each leaf is an aggregate of its own model; division guards its denominator.
+SQL SELECT "orders"."status" AS "orders.status", (SUM("orders"."total_cents") / NULLIF(COUNT(*), 0)) AS "orders.aov" FROM "orders" GROUP BY "orders"."status" LIMIT 100
+PARAMS []
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "orders",
+  "scan": {
+    "model": "orders",
+    "table": "orders"
+  },
+  "joins": [],
+  "dimensions": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "status",
+        "column": "status",
+        "type": "string"
+      },
+      "label": "orders.status"
+    }
+  ],
+  "measures": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "aov",
+        "column": "",
+        "type": ""
+      },
+      "derived": {
+        "kind": "div",
+        "x": {
+          "kind": "agg",
+          "agg": {
+            "field": {
+              "model": "orders",
+              "name": "total_cents_sum",
+              "column": "total_cents",
+              "type": ""
+            },
+            "agg": "sum",
+            "label": ""
+          }
+        },
+        "y": {
+          "kind": "agg",
+          "agg": {
+            "field": {
+              "model": "orders",
+              "name": "row_count",
+              "column": "",
+              "type": ""
+            },
+            "agg": "count",
+            "label": ""
+          }
+        }
+      },
+      "label": "orders.aov"
+    }
+  ],
+  "filters": [],
+  "sort": [],
+  "limit": 100,
+  "complexity": {
+    "joins": 0,
+    "filters": 0,
+    "group_bys": 1,
+    "measures": 1,
+    "sorts": 0,
+    "points": 3
+  }
+}

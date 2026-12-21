@@ -1,0 +1,66 @@
+# filter-between-date-only
+# an explicit range whose upper bound is a date means "through the end of that day": it is widened and the range is half-open.
+SQL SELECT SUM("events"."amount") AS "events.sum" FROM "events" WHERE "events"."happened_at" >= $1 AND "events"."happened_at" < $2 LIMIT 100
+PARAMS ["2026-06-01","2026-06-16"]
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "events",
+  "scan": {
+    "model": "events",
+    "table": "events"
+  },
+  "joins": [],
+  "dimensions": [],
+  "measures": [
+    {
+      "field": {
+        "model": "events",
+        "name": "sum",
+        "column": "amount",
+        "type": ""
+      },
+      "agg": "sum",
+      "label": "events.sum"
+    }
+  ],
+  "filters": [
+    {
+      "field": {
+        "model": "events",
+        "name": "happened_at",
+        "column": "happened_at",
+        "type": "time"
+      },
+      "op": "between",
+      "values": [
+        "2026-06-01",
+        "2026-06-16"
+      ],
+      "source": "user"
+    }
+  ],
+  "time_operations": [
+    {
+      "field": {
+        "model": "events",
+        "name": "happened_at",
+        "column": "happened_at",
+        "type": "time"
+      },
+      "op": "between",
+      "from": "2026-06-01",
+      "to": "2026-06-16"
+    }
+  ],
+  "sort": [],
+  "limit": 100,
+  "complexity": {
+    "joins": 0,
+    "filters": 1,
+    "group_bys": 0,
+    "measures": 1,
+    "sorts": 0,
+    "points": 2
+  }
+}

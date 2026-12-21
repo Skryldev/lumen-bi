@@ -1,0 +1,4 @@
+# injection-model-name
+# a hostile model name.
+ERROR UNKNOWN_MODEL
+unknown model "orders\"; DROP TABLE orders; --"

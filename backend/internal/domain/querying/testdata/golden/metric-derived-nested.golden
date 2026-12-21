@@ -1,0 +1,80 @@
+# metric-derived-nested
+# a derived measure of a derived measure is fully inlined.
+SQL SELECT (((SUM("orders"."total_cents") / NULLIF(COUNT(*), 0)) * 2) + 1) AS "orders.aov_doubled" FROM "orders" LIMIT 100
+PARAMS []
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "orders",
+  "scan": {
+    "model": "orders",
+    "table": "orders"
+  },
+  "joins": [],
+  "dimensions": [],
+  "measures": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "aov_doubled",
+        "column": "",
+        "type": ""
+      },
+      "derived": {
+        "kind": "add",
+        "x": {
+          "kind": "mul",
+          "x": {
+            "kind": "div",
+            "x": {
+              "kind": "agg",
+              "agg": {
+                "field": {
+                  "model": "orders",
+                  "name": "total_cents_sum",
+                  "column": "total_cents",
+                  "type": ""
+                },
+                "agg": "sum",
+                "label": ""
+              }
+            },
+            "y": {
+              "kind": "agg",
+              "agg": {
+                "field": {
+                  "model": "orders",
+                  "name": "row_count",
+                  "column": "",
+                  "type": ""
+                },
+                "agg": "count",
+                "label": ""
+              }
+            }
+          },
+          "y": {
+            "kind": "num",
+            "number": 2
+          }
+        },
+        "y": {
+          "kind": "num",
+          "number": 1
+        }
+      },
+      "label": "orders.aov_doubled"
+    }
+  ],
+  "filters": [],
+  "sort": [],
+  "limit": 100,
+  "complexity": {
+    "joins": 0,
+    "filters": 0,
+    "group_bys": 0,
+    "measures": 1,
+    "sorts": 0,
+    "points": 1
+  }
+}

@@ -1,0 +1,4135 @@
+# OpenAPI 3.1.x: the contract moved from 3.0.3 to 3.1 when oapi-codegen gained full 3.1 support (ADR-0012).
+openapi: 3.1.0
+info:
+  title: Lumen BI API
+  description: >
+    Self-hosted Business Intelligence API. The client never sends SQL; all data
+    queries are structured QuerySpec documents validated server-side against the
+    semantic model.
+  version: 0.2.0
+  contact:
+    name: Lumen BI
+servers:
+  - url: /api
+    description: Relative to the web origin (Caddy proxies /api to the API service).
+tags:
+  - name: Health
+  - name: Auth
+  - name: Users
+  - name: Audit
+  - name: Data Sources
+  - name: Governance
+  - name: Lineage
+  - name: Semantic
+  - name: Query
+  - name: Metrics
+  - name: Charts
+  - name: Dashboards
+  - name: Shares
+  - name: Public
+  - name: Exports
+security:
+  - bearerAuth: []
+paths:
+  /healthz:
+    get:
+      operationId: getHealthz
+      summary: Liveness probe.
+      tags: [Health]
+      security: []
+      responses:
+        '200':
+          description: Service is alive.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+
+  /auth/setup-status:
+    get:
+      operationId: getAuthSetupStatus
+      summary: Whether first-run setup is required.
+      description: Public. True when no users exist yet.
+      tags: [Auth]
+      security: []
+      responses:
+        '200':
+          description: Setup status.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupStatus'
+
+  /auth/setup:
+    post:
+      operationId: postAuthSetup
+      summary: Create the initial admin account.
+      description: >
+        Public. Only works while no users exist. Creates the first Admin and
+        returns a session (access token in body, refresh token in an
+        HttpOnly cookie). Rate limited.
+      tags: [Auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetupRequest'
+      responses:
+        '201':
+          description: Admin created; session started.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSession'
+        '409':
+          $ref: '#/components/responses/Error409'
+
+  /auth/login:
+    post:
+      operationId: postAuthLogin
+      summary: Email + password login.
+      description: >
+        Public. Returns an access token in the body and sets the refresh token
+        as an HttpOnly, SameSite=Strict cookie. Rate limited per IP and email.
+      tags: [Auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Session started.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSession'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '429':
+          $ref: '#/components/responses/Error429'
+
+  /auth/refresh:
+    post:
+      operationId: postAuthRefresh
+      summary: Rotate the refresh token and get a new access token.
+      description: Public (cookie-authenticated). Rotates the refresh token family; reuse of a rotated token revokes the whole family.
+      tags: [Auth]
+      security: []
+      responses:
+        '200':
+          description: New access token; refresh cookie replaced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessToken'
+        '401':
+          $ref: '#/components/responses/Error401'
+
+  /auth/logout:
+    post:
+      operationId: postAuthLogout
+      summary: Revoke the current refresh token and clear the cookie.
+      tags: [Auth]
+      security: []
+      responses:
+        '204':
+          description: Logged out.
+
+  /auth/logout-all:
+    post:
+      operationId: postAuthLogoutAll
+      summary: Revoke every refresh token of the current user.
+      tags: [Auth]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: All sessions revoked.
+        '401':
+          $ref: '#/components/responses/Error401'
+
+  /auth/me:
+    get:
+      operationId: getAuthMe
+      summary: Current user.
+      tags: [Auth]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The authenticated user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Error401'
+
+  /auth/change-password:
+    post:
+      operationId: postAuthChangePassword
+      summary: Change the current user's password.
+      description: Revokes all other refresh tokens of the user on success.
+      tags: [Auth]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '204':
+          description: Password changed.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+
+  /users:
+    get:
+      operationId: listUsers
+      summary: List users (admin only).
+      tags: [Users]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: q
+          in: query
+          description: Search in name and email.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Paginated users.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserList'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+    post:
+      operationId: createUser
+      summary: Create a user (admin only).
+      tags: [Users]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+      responses:
+        '201':
+          description: Created user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+
+  /users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      operationId: getUser
+      summary: Get a user (admin only).
+      tags: [Users]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+    patch:
+      operationId: updateUser
+      summary: Update name, role, active flag or password (admin only).
+      description: >
+        Guardrails: the last active admin cannot be demoted or deactivated;
+        admins cannot change their own role.
+      tags: [Users]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      responses:
+        '200':
+          description: Updated user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+
+  /audit:
+    get:
+      operationId: listAuditEvents
+      summary: Query the audit log (admin only).
+      tags: [Audit]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: actor_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: action
+          in: query
+          description: Exact action code (e.g. user.login, user.create).
+          schema:
+            type: string
+        - name: entity
+          in: query
+          schema:
+            type: string
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Paginated audit events, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditEventList'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+
+  /audit/export:
+    get:
+      operationId: exportAuditEvents
+      summary: Export the filtered audit log as CSV (admin only).
+      description: Streams text/csv with the same filters as /audit (cap applies).
+      tags: [Audit]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: actor_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: action
+          in: query
+          schema:
+            type: string
+        - name: entity
+          in: query
+          schema:
+            type: string
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: CSV stream.
+          content:
+            text/csv:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+
+  /datasources:
+    get:
+      operationId: listDataSources
+      summary: List data sources (admin only).
+      tags: [Data Sources]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Paginated data sources (credentials never included).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataSourceList'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+    post:
+      operationId: createDataSource
+      summary: Create a data source (admin only).
+      description: Credentials are encrypted at rest and never returned.
+      tags: [Data Sources]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataSourceCreate'
+      responses:
+        '201':
+          description: Created data source (masked).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataSource'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+
+  /datasources/test:
+    post:
+      operationId: testDataSourceConnection
+      summary: Test connection settings without saving (admin only).
+      description: Connects with the supplied config, reports latency/version and warnings (e.g. write-capable role).
+      tags: [Data Sources]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataSourceConfig'
+      responses:
+        '200':
+          description: Test result (ok:false still returns 200 with last_error).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionTestResult'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+
+  /datasources/{id}:
+    parameters:
+      - $ref: '#/components/parameters/DataSourceId'
+    get:
+      operationId: getDataSource
+      summary: Get one data source (masked; admin only).
+      tags: [Data Sources]
+      responses:
+        '200':
+          description: The data source.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataSource'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+    patch:
+      operationId: updateDataSource
+      summary: Update name and/or config (admin only).
+      tags: [Data Sources]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataSourceUpdate'
+      responses:
+        '200':
+          description: Updated data source (masked).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataSource'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+    delete:
+      operationId: deleteDataSource
+      summary: Delete a data source and its snapshots (admin only).
+      tags: [Data Sources]
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /datasources/{id}/introspect:
+    parameters:
+      - $ref: '#/components/parameters/DataSourceId'
+    post:
+      operationId: introspectDataSource
+      summary: Re-introspect the schema and store a snapshot (admin only).
+      description: Returns the new snapshot plus a diff against the previous one.
+      tags: [Data Sources]
+      responses:
+        '200':
+          description: Snapshot with diff.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntrospectionResult'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '502':
+          $ref: '#/components/responses/Error400'
+
+  /datasources/{id}/snapshot:
+    parameters:
+      - $ref: '#/components/parameters/DataSourceId'
+    get:
+      operationId: getDataSourceSnapshot
+      summary: Latest stored schema snapshot (admin only).
+      tags: [Data Sources]
+      responses:
+        '200':
+          description: The snapshot (null schema when never introspected).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaSnapshot'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /lineage/{kind}/{id}:
+    parameters:
+      - $ref: '#/components/parameters/LineageKind'
+      - $ref: '#/components/parameters/LineageEntityId'
+    get:
+      operationId: getLineageGraph
+      summary: The lineage neighbourhood of one entity (catalog readers).
+      description: >-
+        Answers the three questions of the dependency graph in one read: what
+        this entity reads from (upstream), what reads it (downstream), and
+        the impact of changing it — the downstream restricted to metrics,
+        charts and dashboards. The graph is maintained when entities are
+        created, published or changed (ADR-0011), so it reflects the state at
+        the last change. Semantic relationships are listed under joins and
+        are not followed: two models joined through a relationship do not
+        depend on each other's data. Node names only; no data.
+      tags: [Lineage]
+      responses:
+        '200':
+          description: The entity's neighbourhood.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LineageGraph'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /datasources/{id}/metrics:
+    parameters:
+      - $ref: '#/components/parameters/DataSourceId'
+    get:
+      operationId: listMetrics
+      summary: The metric registry of a data source (catalog readers).
+      description: >-
+        Every metric, drafts included. Only published ones are queryable: a
+        spec references a metric by name exactly like a semantic measure.
+      tags: [Metrics]
+      responses:
+        '200':
+          description: The metrics.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricList'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+    post:
+      operationId: createMetric
+      summary: Define a metric (admin only).
+      description: >-
+        A business calculation over the published layer: a formula of
+        measures and other metrics (ASCII identifiers, + - * / and
+        parentheses), stored as a draft and checked before it is stored —
+        the formula must parse, every identifier must resolve, and the set
+        must be cycle-free. Names are unique per data source. Audited.
+      tags: [Metrics]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMetricRequest'
+      responses:
+        '201':
+          description: The stored metric (draft).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Metric'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+
+  /metrics/{id}:
+    parameters:
+      - $ref: '#/components/parameters/MetricId'
+    patch:
+      operationId: updateMetric
+      summary: Change a metric (admin only).
+      description: >-
+        Any change bumps the version. A plan built under the old definition
+        can never be served from cache after the change: the plan hash
+        covered the formula.
+      tags: [Metrics]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMetricRequest'
+      responses:
+        '200':
+          description: The metric after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Metric'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+    delete:
+      operationId: deleteMetric
+      summary: Remove a metric (admin only).
+      description: Queries referencing it refuse from their next plan on.
+      tags: [Metrics]
+      responses:
+        '204':
+          description: Removed.
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /metrics/{id}/publish:
+    parameters:
+      - $ref: '#/components/parameters/MetricId'
+    post:
+      operationId: publishMetric
+      summary: Make a metric queryable (admin only).
+      tags: [Metrics]
+      responses:
+        '200':
+          description: The published metric.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Metric'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /datasources/{id}/policies:
+    parameters:
+      - $ref: '#/components/parameters/DataSourceId'
+    get:
+      operationId: listDataPolicies
+      summary: The row and column policies of a data source, each with its status against the published layer (admin only).
+      tags: [Governance]
+      responses:
+        '200':
+          description: Every policy of the data source, disabled ones included.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataPolicySet'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+    post:
+      operationId: createDataPolicy
+      summary: Add a row or column policy to a data source (admin only).
+      description: >-
+        A row policy is one predicate over a published dimension, AND-ed into
+        every query of the principals it applies to, before aggregation. A
+        column policy hides fields from them. A policy applies to a role, to
+        one user, or to everyone who is not a workspace administrator. It is
+        checked against the published semantic layer before it is stored:
+        every field it names must exist there and a row rule must be one the
+        query planner can apply. An invalid policy is rejected with
+        INVALID_SPEC and the offending field named; nothing is stored. The
+        change is audited. Administrators are never restricted.
+      tags: [Governance]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDataPolicyRequest'
+      responses:
+        '201':
+          description: The stored policy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataPolicy'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /datasources/{id}/policies/effective:
+    parameters:
+      - $ref: '#/components/parameters/DataSourceId'
+    get:
+      operationId: getEffectivePolicies
+      summary: What a given user's queries on this data source will carry (admin only).
+      description: >-
+        Resolves the data source's policies for one user exactly as a query
+        would: the row predicates and the hidden fields. It answers "what does
+        this user see?" without signing in as that user. Values are shown:
+        the caller is an administrator.
+      tags: [Governance]
+      parameters:
+        - $ref: '#/components/parameters/EffectivePoliciesUserId'
+      responses:
+        '200':
+          description: The effective policies of the user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EffectivePolicies'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /policies/{id}:
+    parameters:
+      - $ref: '#/components/parameters/PolicyId'
+    patch:
+      operationId: updateDataPolicy
+      summary: Change a policy (admin only).
+      description: >-
+        A patch: only the fields present are changed. A changed rule is
+        checked against the published semantic layer exactly as on creation.
+        The change takes effect on the next query and never reuses a cached
+        result produced under the old rules.
+      tags: [Governance]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDataPolicyRequest'
+      responses:
+        '200':
+          description: The policy after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataPolicy'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+    delete:
+      operationId: deleteDataPolicy
+      summary: Remove a policy (admin only).
+      tags: [Governance]
+      responses:
+        '204':
+          description: Removed.
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /semantic/datasources/{ds_id}/working:
+    parameters:
+      - $ref: '#/components/parameters/SemanticDataSourceId'
+    get:
+      operationId: getSemanticWorkingSet
+      summary: The working (draft) semantic layer of a data source (admin only).
+      tags: [Semantic]
+      responses:
+        '200':
+          description: Working model set.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelSet'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /semantic/datasources/{ds_id}/draft:
+    parameters:
+      - $ref: '#/components/parameters/SemanticDataSourceId'
+    post:
+      operationId: generateSemanticDraft
+      summary: Generate (replace) the draft model set from the latest schema snapshot (admin only).
+      tags: [Semantic]
+      responses:
+        '200':
+          description: Generated working set.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelSet'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /semantic/datasources/{ds_id}/publish:
+    parameters:
+      - $ref: '#/components/parameters/SemanticDataSourceId'
+    post:
+      operationId: publishSemanticSet
+      summary: Publish the working set as a new immutable version (admin only).
+      tags: [Semantic]
+      responses:
+        '201':
+          description: Published version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublishedSet'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+
+  /semantic/datasources/{ds_id}/versions/latest:
+    parameters:
+      - $ref: '#/components/parameters/SemanticDataSourceId'
+    get:
+      operationId: getLatestSemanticVersion
+      summary: Latest published semantic version (admin only).
+      tags: [Semantic]
+      responses:
+        '200':
+          description: Published set.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublishedSet'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+
+  /semantic/datasources/{ds_id}/versions/{number}:
+    parameters:
+      - $ref: '#/components/parameters/SemanticDataSourceId'
+      - name: number
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      operationId: getSemanticVersion
+      summary: A specific published version (admin only).
+      tags: [Semantic]
+      responses:
+        '200':
+          description: Published set.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublishedSet'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+
+  /semantic/models:
+    post:
+      operationId: createSemanticModel
+      summary: Create a model (admin only).
+      tags: [Semantic]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SemanticModelCreate'
+      responses:
+        '201':
+          description: Created model.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SemanticModel'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+
+  /semantic/models/{id}:
+    parameters:
+      - $ref: '#/components/parameters/SemanticEntityId'
+    patch:
+      operationId: updateSemanticModel
+      summary: Update a model (admin only).
+      tags: [Semantic]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SemanticModelPatch'
+      responses:
+        '200':
+          description: Updated model.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SemanticModel'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+    delete:
+      operationId: deleteSemanticModel
+      summary: Delete a model with its dimensions/measures/joins (admin only).
+      tags: [Semantic]
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /semantic/dimensions:
+    post:
+      operationId: createSemanticDimension
+      summary: Create a dimension (admin only).
+      tags: [Semantic]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SemanticDimensionCreate'
+      responses:
+        '201':
+          description: Created dimension.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SemanticDimension'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+
+  /semantic/dimensions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/SemanticEntityId'
+    patch:
+      operationId: updateSemanticDimension
+      summary: Update a dimension (admin only).
+      tags: [Semantic]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SemanticDimensionPatch'
+      responses:
+        '200':
+          description: Updated dimension.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SemanticDimension'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+    delete:
+      operationId: deleteSemanticDimension
+      summary: Delete a dimension (admin only).
+      tags: [Semantic]
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /semantic/measures:
+    post:
+      operationId: createSemanticMeasure
+      summary: Create a measure (admin only).
+      description: Either agg+column or a derived expression; invalid derived expressions are rejected.
+      tags: [Semantic]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SemanticMeasureCreate'
+      responses:
+        '201':
+          description: Created measure.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SemanticMeasure'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+
+  /semantic/measures/{id}:
+    parameters:
+      - $ref: '#/components/parameters/SemanticEntityId'
+    patch:
+      operationId: updateSemanticMeasure
+      summary: Update a measure (admin only).
+      tags: [Semantic]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SemanticMeasurePatch'
+      responses:
+        '200':
+          description: Updated measure.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SemanticMeasure'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+    delete:
+      operationId: deleteSemanticMeasure
+      summary: Delete a measure (admin only).
+      tags: [Semantic]
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /semantic/joins:
+    post:
+      operationId: createSemanticJoin
+      summary: Create a join (admin only).
+      tags: [Semantic]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SemanticJoinCreate'
+      responses:
+        '201':
+          description: Created join.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SemanticJoin'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+
+  /semantic/joins/{id}:
+    parameters:
+      - $ref: '#/components/parameters/SemanticEntityId'
+    patch:
+      operationId: updateSemanticJoin
+      summary: Update a join (admin only).
+      tags: [Semantic]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SemanticJoinPatch'
+      responses:
+        '200':
+          description: Updated join.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SemanticJoin'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+    delete:
+      operationId: deleteSemanticJoin
+      summary: Delete a join (admin only).
+      tags: [Semantic]
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /query/run:
+    post:
+      operationId: runQuery
+      summary: Validate, compile, cache and execute a QuerySpec (explore capability).
+      description: >
+        Runs against the LATEST published semantic version of the data source.
+        Cached results expose cached:true and cached_at. Every execution is
+        audited (spec hash, duration, row count, cache hit, status).
+      tags: [Query]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueryRunRequest'
+      responses:
+        '200':
+          description: Query result (or execution failure report with ok:false).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryRunResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+
+  /query/validate:
+    post:
+      operationId: validateQuery
+      summary: Validate a QuerySpec without executing (explore capability).
+      tags: [Query]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueryRunRequest'
+      responses:
+        '200':
+          description: Validation report.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpecValidation'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+
+  /query/explain:
+    post:
+      operationId: explainQuery
+      summary: Explain how a QuerySpec would run, without executing it (explore capability).
+      description: >-
+        Returns the logical plan — models, joins in order, outputs, filters,
+        the complexity budget it consumes, diagnostics — and the SQL it
+        compiles to, with placeholders instead of values. With
+        estimate:true it also returns the data source's cost estimate. The
+        statement is planned, never executed.
+      tags: [Query]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueryExplainRequest'
+      responses:
+        '200':
+          description: The plan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryExplainResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+
+  /admin/settings:
+    get:
+      operationId: getAdminSettings
+      summary: List the effective workspace settings and where each value comes from (admin).
+      tags: [Admin]
+      responses:
+        '200':
+          description: Effective settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSettings'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+    put:
+      operationId: updateAdminSettings
+      summary: Change workspace settings (admin).
+      description: >-
+        Stores the given fields; fields left out keep their value. An invalid
+        time zone or budget value is rejected and nothing is stored. Every
+        change is audited.
+      tags: [Admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAdminSettingsRequest'
+      responses:
+        '200':
+          description: The settings in effect after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSettings'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+
+  /charts:
+    get:
+      operationId: listCharts
+      summary: Charts visible to the caller (own + workspace).
+      tags: [Charts]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Paginated charts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChartList'
+        '401':
+          $ref: '#/components/responses/Error401'
+    post:
+      operationId: createChart
+      summary: Save a chart (editor+).
+      tags: [Charts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChartCreate'
+      responses:
+        '201':
+          description: Created chart.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChartFull'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+
+  /charts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ChartId'
+    get:
+      operationId: getChart
+      summary: One chart with spec and viz config.
+      tags: [Charts]
+      responses:
+        '200':
+          description: The chart.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChartFull'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+    patch:
+      operationId: updateChart
+      summary: Update a chart (owner or admin).
+      tags: [Charts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChartPatch'
+      responses:
+        '200':
+          description: Updated chart.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChartFull'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+    delete:
+      operationId: deleteChart
+      summary: Delete a chart (owner or admin).
+      tags: [Charts]
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /dashboards:
+    get:
+      operationId: listDashboards
+      summary: Dashboards visible to the caller (own + workspace).
+      tags: [Dashboards]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Paginated dashboards.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardList'
+        '401':
+          $ref: '#/components/responses/Error401'
+    post:
+      operationId: createDashboard
+      summary: Create a dashboard (editor+).
+      tags: [Dashboards]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DashboardCreate'
+      responses:
+        '201':
+          description: Created dashboard (with cards).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardFull'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+
+  /dashboards/{id}:
+    parameters:
+      - $ref: '#/components/parameters/DashboardId'
+    get:
+      operationId: getDashboard
+      summary: One dashboard with layout, filters, settings and cards.
+      tags: [Dashboards]
+      responses:
+        '200':
+          description: The dashboard.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardFull'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+    patch:
+      operationId: updateDashboardMeta
+      summary: Rename / change visibility (owner or admin).
+      tags: [Dashboards]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DashboardMetaPatch'
+      responses:
+        '200':
+          description: Updated dashboard.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardFull'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+    delete:
+      operationId: deleteDashboard
+      summary: Delete a dashboard (owner or admin).
+      tags: [Dashboards]
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /dashboards/{id}/layout:
+    parameters:
+      - $ref: '#/components/parameters/DashboardId'
+    put:
+      operationId: updateDashboardLayout
+      summary: Replace layout, filters, settings and cards (owner or admin).
+      description: >
+        Requires the current ETag (If-Match); a mismatch returns 409 and the
+        client must reload. The response carries the new ETag.
+      tags: [Dashboards]
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DashboardLayoutUpdate'
+      responses:
+        '200':
+          description: Applied; returns the new ETag.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LayoutUpdateResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /dashboards/{id}/duplicate:
+    parameters:
+      - $ref: '#/components/parameters/DashboardId'
+    post:
+      operationId: duplicateDashboard
+      summary: Clone a dashboard (editor+, readable source).
+      tags: [Dashboards]
+      responses:
+        '201':
+          description: The copy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardFull'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /dashboards/{id}/share:
+    parameters:
+      - $ref: '#/components/parameters/DashboardId'
+    get:
+      operationId: listShareLinks
+      summary: Active share links of a dashboard (owner or admin).
+      tags: [Shares]
+      responses:
+        '200':
+          description: Active links (tokens never included).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareLinkList'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+    post:
+      operationId: createShareLink
+      summary: Create a share link (dashboard owner or admin).
+      description: >
+        Returns the RAW token exactly once — the server stores only its hash.
+        Tokens are 256-bit random values.
+      tags: [Shares]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareLinkCreate'
+      responses:
+        '201':
+          description: Created link with the one-time token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareLinkCreated'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /share/{link_id}:
+    delete:
+      operationId: revokeShareLink
+      summary: Revoke a share link (admin).
+      tags: [Shares]
+      parameters:
+        - name: link_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Revoked.
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /public/dashboards/{token}:
+    get:
+      operationId: getPublicDashboard
+      summary: Dashboard payload for a share token (public, rate limited).
+      tags: [Public]
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Public dashboard payload.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDashboard'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '429':
+          $ref: '#/components/responses/Error429'
+
+  /public/query:
+    post:
+      operationId: runPublicCardQuery
+      summary: Execute one of the shared dashboard's OWN card queries (public).
+      tags: [Public]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicQueryRequest'
+      responses:
+        '200':
+          description: Card query result (or ok:false on failure).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryRunResponse'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '429':
+          $ref: '#/components/responses/Error429'
+
+  /exports/csv:
+    post:
+      operationId: exportCsv
+      summary: Stream a QuerySpec result as CSV (explore capability).
+      tags: [Exports]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueryRunRequest'
+      responses:
+        '200':
+          description: CSV stream.
+          content:
+            text/csv:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: page_size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    DataSourceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MetricId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    LineageKind:
+      name: kind
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [data_source, table, column, semantic_model, dimension, measure, metric, chart, dashboard]
+    LineageEntityId:
+      name: id
+      in: path
+      required: true
+      description: The entity's id (for physical tables and columns, the id of their data source).
+      schema:
+        type: string
+        format: uuid
+    PolicyId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    EffectivePoliciesUserId:
+      name: user_id
+      in: query
+      required: true
+      description: The user to resolve the policies for.
+      schema:
+        type: string
+        format: uuid
+    SemanticDataSourceId:
+      name: ds_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SemanticEntityId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ChartId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    DashboardId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    UserId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    Error400:
+      description: Validation failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error401:
+      description: Not authenticated.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error403:
+      description: Not permitted for this role.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error404:
+      description: Not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error409:
+      description: Conflict (duplicate email, setup already done, last-admin guard).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error429:
+      description: Rate limited.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status, version, time]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+        version:
+          type: string
+        time:
+          type: string
+          format: date-time
+
+    Role:
+      type: string
+      enum: [admin, editor, viewer]
+
+    User:
+      type: object
+      required: [id, email, name, role, is_active, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    UserCreate:
+      type: object
+      required: [email, name, password, role]
+      properties:
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        password:
+          type: string
+          format: password
+          description: Must satisfy the password policy (length + classes).
+        role:
+          $ref: '#/components/schemas/Role'
+
+    UserUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        role:
+          $ref: '#/components/schemas/Role'
+        is_active:
+          type: boolean
+        password:
+          type: string
+          format: password
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+
+    SetupRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+
+    ChangePasswordRequest:
+      type: object
+      required: [current_password, new_password]
+      properties:
+        current_password:
+          type: string
+          format: password
+        new_password:
+          type: string
+          format: password
+
+    AccessToken:
+      type: object
+      required: [access_token, expires_at]
+      properties:
+        access_token:
+          type: string
+          description: JWT bearer token (15 min).
+        expires_at:
+          type: string
+          format: date-time
+
+    AuthSession:
+      type: object
+      required: [access_token, expires_at, user]
+      properties:
+        access_token:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        user:
+          $ref: '#/components/schemas/User'
+
+    SetupStatus:
+      type: object
+      required: [setup_required]
+      properties:
+        setup_required:
+          type: boolean
+
+    UserList:
+      type: object
+      required: [items, page, page_size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
+
+    AuditEvent:
+      type: object
+      required: [id, action, entity, at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        actor_id:
+          type: [string, "null"]
+          format: uuid
+        actor_email:
+          type: [string, "null"]
+          description: Denormalized for display; captured at event time.
+        action:
+          type: string
+          description: Dotted code, e.g. user.login, auth.login_failed, datasource.test.
+        entity:
+          type: string
+        entity_id:
+          type: [string, "null"]
+        metadata:
+          type: object
+          additionalProperties: true
+          nullable: true
+        ip:
+          type: [string, "null"]
+        user_agent:
+          type: [string, "null"]
+        at:
+          type: string
+          format: date-time
+
+    AuditEventList:
+      type: object
+      required: [items, page, page_size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEvent'
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
+
+    DataSourceConfig:
+      type: object
+      required: [host, port, database, user, password]
+      properties:
+        host:
+          type: string
+        port:
+          type: integer
+          default: 5432
+        database:
+          type: string
+        user:
+          type: string
+        password:
+          type: string
+          format: password
+          writeOnly: true
+        ssl_mode:
+          type: string
+          enum: [disable, prefer, require]
+          default: prefer
+
+    DataSource:
+      type: object
+      required: [id, name, kind, config, status, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          type: string
+          enum: [postgres]
+        config:
+          type: object
+          required: [host, port, database, user]
+          description: Masked — the password field is never populated in responses.
+          properties:
+            host:
+              type: string
+            port:
+              type: integer
+            database:
+              type: string
+            user:
+              type: string
+            ssl_mode:
+              type: string
+        status:
+          type: string
+          enum: [untested, ok, error]
+        last_error:
+          type: [string, "null"]
+        last_introspected_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+
+    DataSourceCreate:
+      type: object
+      required: [name, config]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        config:
+          $ref: '#/components/schemas/DataSourceConfig'
+
+    DataSourceUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        config:
+          $ref: '#/components/schemas/DataSourceConfig'
+
+    DataSourceList:
+      type: object
+      required: [items, page, page_size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DataSource'
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
+
+    ConnectionTestResult:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+        latency_ms:
+          type: integer
+        version:
+          type: string
+        error:
+          type: string
+        warnings:
+          type: array
+          items:
+            type: string
+          description: e.g. role can write (use a read-only role for safety).
+
+    ColumnDef:
+      type: object
+      required: [name, data_type, is_nullable]
+      properties:
+        name:
+          type: string
+        data_type:
+          type: string
+        is_nullable:
+          type: boolean
+        column_default:
+          type: [string, "null"]
+
+    ForeignKeyDef:
+      type: object
+      required: [from_columns, to_schema, to_table, to_columns]
+      properties:
+        name:
+          type: string
+        from_columns:
+          type: array
+          items:
+            type: string
+        to_schema:
+          type: string
+        to_table:
+          type: string
+        to_columns:
+          type: array
+          items:
+            type: string
+
+    TableDef:
+      type: object
+      required: [schema, name, kind, columns]
+      properties:
+        schema:
+          type: string
+        name:
+          type: string
+        kind:
+          type: string
+          enum: [table, view]
+        comment:
+          type: [string, "null"]
+        row_estimate:
+          type: integer
+        primary_key:
+          type: array
+          items:
+            type: string
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/ColumnDef'
+        foreign_keys:
+          type: array
+          items:
+            $ref: '#/components/schemas/ForeignKeyDef'
+
+    SchemaDefinition:
+      type: object
+      required: [tables]
+      properties:
+        tables:
+          type: array
+          items:
+            $ref: '#/components/schemas/TableDef'
+
+    SchemaSnapshot:
+      type: object
+      required: [id, datasource_id, hash, captured_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        datasource_id:
+          type: string
+          format: uuid
+        hash:
+          type: string
+        captured_at:
+          type: string
+          format: date-time
+        schema:
+          $ref: '#/components/schemas/SchemaDefinition'
+
+    SnapshotDiff:
+      type: object
+      required: [added_tables, removed_tables, added_columns, removed_columns, type_changes]
+      properties:
+        added_tables:
+          type: array
+          items:
+            type: string
+        removed_tables:
+          type: array
+          items:
+            type: string
+        added_columns:
+          type: array
+          items:
+            type: string
+            description: "table.column"
+        removed_columns:
+          type: array
+          items:
+            type: string
+        type_changes:
+          type: array
+          items:
+            type: object
+            required: [table, column, from, to]
+            properties:
+              table:
+                type: string
+              column:
+                type: string
+              from:
+                type: string
+              to:
+                type: string
+
+    IntrospectionResult:
+      type: object
+      required: [snapshot, diff]
+      properties:
+        snapshot:
+          $ref: '#/components/schemas/SchemaSnapshot'
+        diff:
+          $ref: '#/components/schemas/SnapshotDiff'
+        warnings:
+          type: array
+          items:
+            type: string
+
+    SemanticDataSourceRef:
+      type: string
+      format: uuid
+
+    SemanticModel:
+      type: object
+      required: [id, data_source_id, name, table_schema, table_name, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        data_source_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        table_schema:
+          type: string
+        table_name:
+          type: string
+        label_en:
+          type: string
+        label_fa:
+          type: string
+        description:
+          type: string
+        hidden:
+          type: boolean
+        primary_key:
+          type: string
+        default_time_dimension:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    SemanticModelCreate:
+      type: object
+      required: [data_source_id, name, table_name]
+      properties:
+        data_source_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+        table_schema:
+          type: string
+          default: public
+        table_name:
+          type: string
+          minLength: 1
+        label_en:
+          type: string
+        label_fa:
+          type: string
+        description:
+          type: string
+        primary_key:
+          type: string
+        default_time_dimension:
+          type: string
+
+    SemanticModelPatch:
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          type: string
+        label_en:
+          type: string
+        label_fa:
+          type: string
+        description:
+          type: string
+        hidden:
+          type: boolean
+        primary_key:
+          type: string
+        default_time_dimension:
+          type: string
+
+    SemanticDimension:
+      type: object
+      required: [id, model_id, name, type, column]
+      properties:
+        id:
+          type: string
+          format: uuid
+        model_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        label_en:
+          type: string
+        label_fa:
+          type: string
+        type:
+          type: string
+          enum: [string, number, boolean, time]
+        column:
+          type: string
+        format:
+          type: string
+        hidden:
+          type: boolean
+
+    SemanticDimensionCreate:
+      type: object
+      required: [model_id, name, type, column]
+      properties:
+        model_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        label_en:
+          type: string
+        label_fa:
+          type: string
+        type:
+          type: string
+          enum: [string, number, boolean, time]
+        column:
+          type: string
+        format:
+          type: string
+        hidden:
+          type: boolean
+
+    SemanticDimensionPatch:
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          type: string
+        label_en:
+          type: string
+        label_fa:
+          type: string
+        type:
+          type: string
+          enum: [string, number, boolean, time]
+        column:
+          type: string
+        format:
+          type: string
+        hidden:
+          type: boolean
+
+    SemanticMeasure:
+      type: object
+      required: [id, model_id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        model_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        label_en:
+          type: string
+        label_fa:
+          type: string
+        agg:
+          type: string
+          enum: [sum, avg, min, max, count, count_distinct]
+        column:
+          type: string
+        format:
+          type: string
+          enum: [number, currency, percent]
+        decimals:
+          type: integer
+        derived:
+          type: string
+          description: Expression DSL over other measures (arithmetic, parentheses, literals).
+        hidden:
+          type: boolean
+
+    SemanticMeasureCreate:
+      type: object
+      required: [model_id, name]
+      properties:
+        model_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        label_en:
+          type: string
+        label_fa:
+          type: string
+        agg:
+          type: string
+          enum: [sum, avg, min, max, count, count_distinct]
+        column:
+          type: string
+        format:
+          type: string
+          enum: [number, currency, percent]
+        decimals:
+          type: integer
+        derived:
+          type: string
+        hidden:
+          type: boolean
+
+    SemanticMeasurePatch:
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          type: string
+        label_en:
+          type: string
+        label_fa:
+          type: string
+        agg:
+          type: string
+          enum: [sum, avg, min, max, count, count_distinct]
+        column:
+          type: string
+        format:
+          type: string
+        decimals:
+          type: integer
+        derived:
+          type: string
+        hidden:
+          type: boolean
+
+    SemanticJoin:
+      type: object
+      required: [id, model_id, to_model_id, type, cardinality, from_column, to_column]
+      properties:
+        id:
+          type: string
+          format: uuid
+        model_id:
+          type: string
+          format: uuid
+        to_model_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [left, inner]
+        cardinality:
+          type: string
+          enum: [many_to_one, one_to_many, one_to_one]
+        from_column:
+          type: string
+        to_column:
+          type: string
+
+    SemanticJoinCreate:
+      type: object
+      required: [model_id, to_model_id, type, cardinality, from_column, to_column]
+      properties:
+        model_id:
+          type: string
+          format: uuid
+        to_model_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [left, inner]
+        cardinality:
+          type: string
+          enum: [many_to_one, one_to_many, one_to_one]
+        from_column:
+          type: string
+        to_column:
+          type: string
+
+    SemanticJoinPatch:
+      type: object
+      required: [type, cardinality, from_column, to_column]
+      properties:
+        type:
+          type: string
+          enum: [left, inner]
+        cardinality:
+          type: string
+          enum: [many_to_one, one_to_many, one_to_one]
+        from_column:
+          type: string
+        to_column:
+          type: string
+
+    SemanticDimensionPayload:
+      type: object
+      required: [id, model_id, name, type, column]
+      properties:
+        id:
+          type: string
+        model_id:
+          type: string
+        name:
+          type: string
+        label_en:
+          type: string
+        label_fa:
+          type: string
+        type:
+          type: string
+        column:
+          type: string
+        format:
+          type: string
+        hidden:
+          type: boolean
+
+    SemanticMeasurePayload:
+      type: object
+      required: [id, model_id, name]
+      properties:
+        id:
+          type: string
+        model_id:
+          type: string
+        name:
+          type: string
+        label_en:
+          type: string
+        label_fa:
+          type: string
+        agg:
+          type: string
+        column:
+          type: string
+        format:
+          type: string
+        decimals:
+          type: integer
+        derived:
+          type: string
+        hidden:
+          type: boolean
+
+    SemanticModelPayload:
+      type: object
+      required: [id, data_source_id, name, table_schema, table_name]
+      properties:
+        id:
+          type: string
+        data_source_id:
+          type: string
+        name:
+          type: string
+        table_schema:
+          type: string
+        table_name:
+          type: string
+        label_en:
+          type: string
+        label_fa:
+          type: string
+        description:
+          type: string
+        hidden:
+          type: boolean
+        primary_key:
+          type: string
+        default_time_dimension:
+          type: string
+
+    SemanticJoinPayload:
+      type: object
+      required: [id, model_id, to_model_id, type, cardinality, from_column, to_column]
+      properties:
+        id:
+          type: string
+        model_id:
+          type: string
+        to_model_id:
+          type: string
+        type:
+          type: string
+        cardinality:
+          type: string
+        from_column:
+          type: string
+        to_column:
+          type: string
+
+    ModelSet:
+      type: object
+      required: [models, dimensions, measures, joins]
+      properties:
+        models:
+          type: array
+          items:
+            $ref: '#/components/schemas/SemanticModelPayload'
+        dimensions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SemanticDimensionPayload'
+        measures:
+          type: array
+          items:
+            $ref: '#/components/schemas/SemanticMeasurePayload'
+        joins:
+          type: array
+          items:
+            $ref: '#/components/schemas/SemanticJoinPayload'
+
+    PublishedSet:
+      type: object
+      required: [number, models, dimensions, measures, joins]
+      properties:
+        number:
+          type: integer
+        models:
+          type: array
+          items:
+            $ref: '#/components/schemas/SemanticModelPayload'
+        dimensions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SemanticDimensionPayload'
+        measures:
+          type: array
+          items:
+            $ref: '#/components/schemas/SemanticMeasurePayload'
+        joins:
+          type: array
+          items:
+            $ref: '#/components/schemas/SemanticJoinPayload'
+        policy_problems:
+          type: array
+          description: >-
+            Enabled policies this version leaves inapplicable — a field they
+            name was removed or retyped. Their principals are refused until an
+            administrator fixes or disables them; they are never widened. The
+            publish itself succeeds.
+          items:
+            $ref: '#/components/schemas/DataPolicy'
+
+    QueryRunRequest:
+      type: object
+      required: [data_source_id, spec]
+      properties:
+        data_source_id:
+          type: string
+          format: uuid
+        spec:
+          $ref: '#/components/schemas/QuerySpec'
+
+    # QuerySpec is the complete query contract (spec §6.2). Users never write SQL: every
+    # query is a structured spec, planned against the published semantic layer and
+    # compiled into fully parameterized SQL. A malformed spec is rejected with a typed
+    # error code (INVALID_SPEC, UNKNOWN_FIELD, AMBIGUOUS_JOIN_PATH, BUDGET_EXCEEDED…)
+    # whose details name the offending part or the candidates to choose from.
+    QuerySpec:
+      type: object
+      required: [model]
+      properties:
+        model:
+          type: string
+        measures:
+          type: array
+          items:
+            type: string
+        dimensions:
+          type: array
+          items:
+            type: object
+            required: [name]
+            properties:
+              name:
+                type: string
+              grain:
+                type: string
+                enum: [hour, day, week, month, quarter, year]
+        filters:
+          type: array
+          items:
+            type: object
+            required: [field, op]
+            properties:
+              field:
+                type: string
+              op:
+                type: string
+                enum: [eq, neq, in, not_in, contains, starts_with, is_null, not_null, gt, gte, lt, lte, between, before, after, relative, is_true, is_false]
+              value: {}
+        sort:
+          type: array
+          items:
+            type: object
+            required: [field]
+            properties:
+              field:
+                type: string
+              dir:
+                type: string
+                enum: [asc, desc]
+        join_paths:
+          type: array
+          description: >-
+            Explicit join paths, used to settle an ambiguous model (the error
+            AMBIGUOUS_JOIN_PATH lists the candidates). One entry per target
+            model; the target must be referenced by the query.
+          items:
+            type: object
+            required: [to, via]
+            properties:
+              to:
+                type: string
+                description: The model the path leads to.
+              via:
+                type: array
+                items:
+                  type: string
+                description: >-
+                  The models of the path, starting right after the base model.
+                  When several relationships join the same two models, name one
+                  as "model#relationshipId".
+        compare:
+          type: object
+          additionalProperties: false
+          required: [type]
+          description: >-
+            Runs the same query over a second period — the query's own time
+            range shifted — and merges the answers: each measure gains
+            "<measure> previous" and "<measure> Δ%" columns. The query needs
+            exactly one relative or between range on a time dimension; a
+            policy range is not a user range and is never compared.
+          properties:
+            type:
+              type: string
+              enum: [previous_period, previous_month, previous_quarter, previous_year]
+        limit:
+          type: integer
+          minimum: 1
+
+    QueryColumn:
+      type: object
+      required: [name, type]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+
+    QueryRunResponse:
+      type: object
+      required: [ok, columns, rows, row_count, truncated, duration_ms, cached]
+      properties:
+        ok:
+          type: boolean
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueryColumn'
+        rows:
+          type: array
+          items:
+            type: array
+          description: Values are JSON scalars (numbers, strings, booleans, null).
+        row_count:
+          type: integer
+        truncated:
+          type: boolean
+        duration_ms:
+          type: integer
+        cached:
+          type: boolean
+        cached_at:
+          type: string
+          format: date-time
+        error:
+          type: string
+
+    SpecValidation:
+      type: object
+      required: [ok, columns, warnings]
+      properties:
+        ok:
+          type: boolean
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueryColumn'
+        warnings:
+          type: array
+          description: Non-fatal observations about the plan (pruned joins, ignored longer paths…).
+          items:
+            type: string
+        code:
+          type: string
+          description: Why the spec is rejected, when ok is false (INVALID_SPEC, UNKNOWN_FIELD, AMBIGUOUS_JOIN_PATH, BUDGET_EXCEEDED…).
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorDetail'
+
+    ChartSummary:
+      type: object
+      required: [id, owner_id, name, data_source_id, viz_type, visibility, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        owner_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        data_source_id:
+          type: string
+          format: uuid
+        viz_type:
+          type: string
+          enum: [bar, line, area, pie, scatter, kpi, table, pivot]
+        visibility:
+          type: string
+          enum: [private, workspace]
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ChartFull:
+      type: object
+      required: [id, owner_id, name, data_source_id, viz_type, visibility, query_spec, viz_config, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        owner_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        data_source_id:
+          type: string
+          format: uuid
+        viz_type:
+          type: string
+          enum: [bar, line, area, pie, scatter, kpi, table, pivot]
+        visibility:
+          type: string
+          enum: [private, workspace]
+        query_spec:
+          type: object
+          description: The QuerySpec document (§ QueryRunRequest.spec).
+        viz_config:
+          type: object
+          description: Visualization settings (axis, colors, legend...).
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ChartCreate:
+      type: object
+      required: [name, data_source_id, query_spec, viz_type]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        data_source_id:
+          type: string
+          format: uuid
+        query_spec:
+          type: object
+        viz_type:
+          type: string
+          enum: [bar, line, area, pie, scatter, kpi, table, pivot]
+        viz_config:
+          type: object
+        visibility:
+          type: string
+          enum: [private, workspace]
+          default: private
+
+    ChartPatch:
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        query_spec:
+          type: object
+        viz_type:
+          type: string
+          enum: [bar, line, area, pie, scatter, kpi, table, pivot]
+        viz_config:
+          type: object
+        visibility:
+          type: string
+          enum: [private, workspace]
+
+    ChartList:
+      type: object
+      required: [items, page, page_size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChartSummary'
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
+
+    DashboardSummary:
+      type: object
+      required: [id, owner_id, name, visibility, created_at, updated_at, etag]
+      properties:
+        id:
+          type: string
+          format: uuid
+        owner_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        visibility:
+          type: string
+          enum: [private, workspace]
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        etag:
+          type: string
+
+    DashboardCardPayload:
+      type: object
+      required: [id, kind, position]
+      properties:
+        id:
+          type: string
+        chart_id:
+          type: string
+        kind:
+          type: string
+          enum: [chart, text]
+        position:
+          type: object
+        overrides:
+          type: object
+        text:
+          type: string
+
+    DashboardFull:
+      type: object
+      required: [id, owner_id, name, visibility, layout, filters, settings, cards, created_at, updated_at, etag]
+      properties:
+        id:
+          type: string
+          format: uuid
+        owner_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        visibility:
+          type: string
+          enum: [private, workspace]
+        layout:
+          type: array
+          items: {}
+        filters:
+          type: array
+          items: {}
+        settings:
+          type: object
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardCardPayload'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        etag:
+          type: string
+
+    DashboardCreate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        visibility:
+          type: string
+          enum: [private, workspace]
+          default: private
+        layout:
+          type: array
+        filters:
+          type: array
+        settings:
+          type: object
+
+    DashboardMetaPatch:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        visibility:
+          type: string
+          enum: [private, workspace]
+
+    DashboardLayoutUpdate:
+      type: object
+      required: [layout, filters, settings, cards]
+      properties:
+        layout:
+          type: array
+        filters:
+          type: array
+        settings:
+          type: object
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardCardInput'
+
+    DashboardCardInput:
+      type: object
+      required: [kind, position]
+      properties:
+        chart_id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [chart, text]
+        position:
+          type: object
+        overrides:
+          type: object
+        text:
+          type: string
+
+    LayoutUpdateResult:
+      type: object
+      required: [ok, etag]
+      properties:
+        ok:
+          type: boolean
+        etag:
+          type: string
+
+    DashboardList:
+      type: object
+      required: [items, page, page_size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardSummary'
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
+
+    ShareLinkCreate:
+      type: object
+      properties:
+        expires_in_hours:
+          type: integer
+          description: 0 or omitted = no expiry.
+          minimum: 0
+
+    ShareLink:
+      type: object
+      required: [id, dashboard_id, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        dashboard_id:
+          type: string
+          format: uuid
+        expires_at:
+          type: [string, "null"]
+          format: date-time
+        revoked_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+
+    ShareLinkList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShareLink'
+
+    ShareLinkCreated:
+      type: object
+      required: [id, token, url_path]
+      properties:
+        id:
+          type: string
+          format: uuid
+        token:
+          type: string
+          description: The RAW token — shown exactly once.
+        url_path:
+          type: string
+          description: The public URL path fragment for the viewer.
+        expires_at:
+          type: [string, "null"]
+          format: date-time
+
+    PublicDashboard:
+      type: object
+      required: [id, name, layout, filters, settings, cards]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        layout:
+          type: array
+        filters:
+          type: array
+        settings:
+          type: object
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicCard'
+
+    PublicCard:
+      type: object
+      required: [id, kind]
+      properties:
+        id:
+          type: string
+          format: uuid
+        chart_id:
+          type: [string, "null"]
+        kind:
+          type: string
+          enum: [chart, text]
+        position:
+          type: object
+        overrides:
+          type: object
+        text:
+          type: [string, "null"]
+        viz_type:
+          type: [string, "null"]
+        query_spec:
+          type: [object, "null"]
+
+    PublicQueryRequest:
+      type: object
+      required: [token, card_id]
+      properties:
+        token:
+          type: string
+        card_id:
+          type: string
+          format: uuid
+        filter_overrides:
+          type: object
+
+    ErrorDetail:
+      type: object
+      required: [msg]
+      properties:
+        loc:
+          type: array
+          items:
+            type: string
+        msg:
+          type: string
+        type:
+          type: string
+        value:
+          description: >-
+            The structured value the detail names, when there is one: the
+            candidate join paths, the budget figure that was exceeded, the
+            offending setting…
+
+    QueryFieldRef:
+      type: object
+      required: [model, name, column]
+      properties:
+        model:
+          type: string
+        name:
+          type: string
+        column:
+          type: string
+        type:
+          type: string
+          enum: [string, number, boolean, time]
+
+    QueryExplainDimension:
+      type: object
+      required: [field, label]
+      properties:
+        field:
+          $ref: '#/components/schemas/QueryFieldRef'
+        grain:
+          type: string
+        label:
+          type: string
+
+    QueryExplainMeasure:
+      type: object
+      required: [field, label]
+      description: >-
+        An aggregate (agg set) or a derived measure (derived set to a
+        serializable arithmetic tree whose leaves are aggregates).
+      properties:
+        field:
+          $ref: '#/components/schemas/QueryFieldRef'
+        agg:
+          type: string
+          enum: [sum, avg, min, max, count, count_distinct]
+        derived:
+          type: object
+          additionalProperties: true
+        format:
+          type: string
+        decimals:
+          type: integer
+        label:
+          type: string
+
+    QueryExplainFilter:
+      type: object
+      required: [field, op]
+      properties:
+        field:
+          $ref: '#/components/schemas/QueryFieldRef'
+        op:
+          type: string
+        values:
+          type: array
+          description: The bound values. Absent for policy predicates, whose values are never shown.
+          items:
+            oneOf:
+              - type: string
+              - type: number
+              - type: boolean
+        source:
+          type: string
+          enum: [user, policy]
+        time_op:
+          type: string
+
+    QueryExplainJoin:
+      type: object
+      required: [edge, forward, from_model, to_model, cardinality, to_table]
+      properties:
+        edge:
+          type: object
+          required: [id, from_model, to_model, type, cardinality, from_column, to_column]
+          properties:
+            id:
+              type: string
+            from_model:
+              type: string
+            to_model:
+              type: string
+            type:
+              type: string
+              enum: [left, inner]
+            cardinality:
+              type: string
+              enum: [many_to_one, one_to_many, one_to_one]
+            from_column:
+              type: string
+            to_column:
+              type: string
+        forward:
+          type: boolean
+          description: False when the relationship is traversed from its target to its owner, which flips its cardinality.
+        from_model:
+          type: string
+        to_model:
+          type: string
+        cardinality:
+          type: string
+          description: The cardinality in traversal direction.
+          enum: [many_to_one, one_to_many, one_to_one]
+        to_schema:
+          type: [string, "null"]
+        to_table:
+          type: string
+
+    QueryComplexity:
+      type: object
+      required: [joins, filters, group_bys, measures, sorts, points]
+      properties:
+        joins:
+          type: integer
+        filters:
+          type: integer
+        group_bys:
+          type: integer
+        measures:
+          type: integer
+        sorts:
+          type: integer
+        points:
+          type: integer
+          description: The weighted total the budget caps.
+
+    QueryDiagnostic:
+      type: object
+      required: [code, severity, message]
+      properties:
+        code:
+          type: string
+        severity:
+          type: string
+          enum: [info, warning]
+        message:
+          type: string
+
+    QuerySecurityPredicate:
+      type: object
+      required: [policy_version, predicates]
+      properties:
+        policy_version:
+          type: string
+        predicates:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueryExplainFilter'
+
+    QueryColumnRestriction:
+      type: object
+      required: [policy_version, hidden]
+      properties:
+        policy_version:
+          type: string
+        hidden:
+          type: array
+          items:
+            type: string
+
+    QuerySortNode:
+      type: object
+      required: [label]
+      properties:
+        label:
+          type: string
+        desc:
+          type: boolean
+
+    QueryExplainEstimateNode:
+      type: object
+      required: [depth, node, total_cost, rows]
+      properties:
+        depth:
+          type: integer
+        node:
+          type: string
+        relation:
+          type: string
+        index:
+          type: string
+        total_cost:
+          type: number
+        rows:
+          type: number
+
+    QueryExplainEstimate:
+      type: object
+      required: [planning_ms, nodes]
+      properties:
+        planning_ms:
+          type: number
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueryExplainEstimateNode'
+
+    QueryExplainRequest:
+      type: object
+      required: [data_source_id, spec]
+      properties:
+        data_source_id:
+          type: string
+          format: uuid
+        spec:
+          $ref: '#/components/schemas/QuerySpec'
+        estimate:
+          type: boolean
+          default: false
+          description: Also ask the data source what the statement would cost. The statement is planned, never executed.
+
+    QueryExplainResponse:
+      type: object
+      description: >-
+        The planner's account of one query. The SQL text carries placeholders
+        only; values are never included.
+      required: [ok, semantic_version, base_model, table, joins, dimensions, measures, filters, sort, limit, complexity, diagnostics, sql, param_count, plan_hash]
+      properties:
+        ok:
+          type: boolean
+        semantic_version:
+          type: integer
+        base_model:
+          type: string
+        table:
+          type: string
+        joins:
+          type: array
+          description: In join order, from the base model outwards.
+          items:
+            $ref: '#/components/schemas/QueryExplainJoin'
+        dimensions:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueryExplainDimension'
+        measures:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueryExplainMeasure'
+        filters:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueryExplainFilter'
+        policy:
+          $ref: '#/components/schemas/QuerySecurityPredicate'
+        restrictions:
+          $ref: '#/components/schemas/QueryColumnRestriction'
+        sort:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuerySortNode'
+        limit:
+          type: integer
+        complexity:
+          $ref: '#/components/schemas/QueryComplexity'
+        diagnostics:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueryDiagnostic'
+        sql:
+          type: string
+        param_count:
+          type: integer
+        plan_hash:
+          type: string
+          description: The plan's canonical hash; it is the identity under which the result is cached.
+        comparison:
+          type: object
+          description: The second execution a period comparison runs, with its shifted bounds.
+          properties:
+            type:
+              type: string
+              enum: [previous_period, previous_month, previous_quarter, previous_year]
+            from:
+              type: string
+              description: The shifted lower bound — a date when the query's range was date-only, an instant otherwise.
+            to:
+              type: string
+              description: The shifted upper bound, half-open like the query's own range.
+        estimate:
+          $ref: '#/components/schemas/QueryExplainEstimate'
+
+    AdminSetting:
+      type: object
+      required: [name, value, source]
+      properties:
+        name:
+          type: string
+          enum: [timezone, max_joins, max_filters, max_group_bys, max_measures, max_sorts, max_row_limit, max_points]
+        value:
+          description: A zone name for "timezone", an integer otherwise.
+          oneOf:
+            - type: string
+            - type: integer
+        source:
+          type: string
+          description: Where the effective value comes from. A stored value overrides the environment, which overrides the default.
+          enum: [default, env, database]
+
+    AdminSettings:
+      type: object
+      required: [settings]
+      properties:
+        settings:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminSetting'
+
+    UpdateAdminSettingsRequest:
+      type: object
+      description: >-
+        A patch: only the fields present are changed. The budget bounds the
+        cost of one query plan; a query over budget is rejected with
+        BUDGET_EXCEEDED before any SQL runs.
+      properties:
+        timezone:
+          type: string
+          description: An IANA zone name (for example "Asia/Tehran"), in which relative ranges like "today" resolve.
+          minLength: 1
+          maxLength: 64
+        budget:
+          type: object
+          additionalProperties: false
+          properties:
+            max_joins:
+              type: integer
+              minimum: 0
+              maximum: 32
+            max_filters:
+              type: integer
+              minimum: 0
+              maximum: 1000
+            max_group_bys:
+              type: integer
+              minimum: 0
+              maximum: 100
+            max_measures:
+              type: integer
+              minimum: 0
+              maximum: 500
+            max_sorts:
+              type: integer
+              minimum: 0
+              maximum: 100
+            max_row_limit:
+              type: integer
+              minimum: 1
+              maximum: 1000000
+            max_points:
+              type: integer
+              minimum: 1
+              maximum: 10000
+
+    Metric:
+      type: object
+      description: One governed business calculation (ADR-0009).
+      required: [id, data_source_id, model_id, name, formula, format, decimals, status, version, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        data_source_id:
+          type: string
+          format: uuid
+        model_id:
+          type: string
+          format: uuid
+          description: The model bare names in the formula resolve on, and the model the output is labelled on.
+        name:
+          type: string
+          maxLength: 120
+        label_en:
+          type: string
+        label_fa:
+          type: string
+        description:
+          type: string
+        formula:
+          type: string
+          description: Measures and other metrics over + - * / and parentheses.
+          example: revenue / distinct_orders
+        format:
+          type: string
+          enum: [number, currency, percent]
+        unit:
+          type: string
+        decimals:
+          type: integer
+          minimum: 0
+          maximum: 10
+        status:
+          type: string
+          enum: [draft, published]
+        version:
+          type: integer
+          description: Bumped on every change; part of every plan that uses the metric.
+        owner_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    MetricList:
+      type: object
+      required: [data_source_id, items]
+      properties:
+        data_source_id:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Metric'
+
+    CreateMetricRequest:
+      type: object
+      additionalProperties: false
+      required: [name, model_id, formula]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        model_id:
+          type: string
+          format: uuid
+        label_en:
+          type: string
+        label_fa:
+          type: string
+        description:
+          type: string
+        formula:
+          type: string
+          minLength: 1
+        format:
+          type: string
+          enum: [number, currency, percent]
+        unit:
+          type: string
+        decimals:
+          type: integer
+          minimum: 0
+          maximum: 10
+
+    UpdateMetricRequest:
+      type: object
+      additionalProperties: false
+      description: 'A patch is not offered: send the full definition, as the version bump covers every field.'
+      required: [name, formula]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        label_en:
+          type: string
+        label_fa:
+          type: string
+        description:
+          type: string
+        formula:
+          type: string
+          minLength: 1
+        format:
+          type: string
+          enum: [number, currency, percent]
+        unit:
+          type: string
+        decimals:
+          type: integer
+          minimum: 0
+          maximum: 10
+
+    LineageNode:
+      type: object
+      required: [key, kind, name]
+      properties:
+        key:
+          type: string
+        kind:
+          type: string
+          enum: [data_source, table, column, semantic_model, dimension, measure, metric, chart, dashboard]
+        name:
+          type: string
+        data_source_id:
+          type: string
+          format: uuid
+        metadata:
+          type: object
+          additionalProperties: true
+          description: A few facts the explorer shows (for example a dimension's type and column).
+
+    LineageEdge:
+      type: object
+      required: [from, to, kind]
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+        kind:
+          type: string
+          enum: [uses, joins]
+
+    LineageGraph:
+      type: object
+      required: [entity, upstream, downstream, impact]
+      properties:
+        entity:
+          $ref: '#/components/schemas/LineageNode'
+        upstream:
+          type: array
+          description: What the entity reads from, transitively.
+          items:
+            $ref: '#/components/schemas/LineageNode'
+        downstream:
+          type: array
+          description: What reads the entity, transitively.
+          items:
+            $ref: '#/components/schemas/LineageNode'
+        impact:
+          type: array
+          description: 'The downstream restricted to metrics, charts and dashboards: what breaks if this changes.'
+          items:
+            $ref: '#/components/schemas/LineageNode'
+        missing:
+          type: array
+          description: Edges whose endpoint node is gone — surfaced, never hidden.
+          items:
+            $ref: '#/components/schemas/LineageEdge'
+
+    PolicyProblem:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: A planning code (INVALID_SPEC) naming why the policy cannot be applied.
+        message:
+          type: string
+
+    DataPolicy:
+      type: object
+      description: >-
+        One data-access rule of a data source. A row policy is a predicate
+        over a published dimension; a column policy hides fields. It applies
+        to a role, to one user, or to everyone who is not an administrator.
+      required: [id, data_source_id, name, kind, enabled, status, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        data_source_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 120
+        kind:
+          type: string
+          enum: [row, column]
+        role:
+          type: string
+          enum: [editor, viewer]
+          description: 'Omitted: every non-administrator role.'
+        user_id:
+          type: string
+          format: uuid
+          description: 'Omitted: everyone of the role.'
+        field:
+          type: string
+          description: 'Row policy. The canonical key "model.name" of a published dimension.'
+        op:
+          type: string
+          enum: [eq, neq, in, lt, lte, gt, gte, between]
+        value:
+          description: >-
+            Row policy. The bound value: a scalar; a non-empty array for
+            "in"; a [from, to] pair for "between".
+        hidden:
+          type: array
+          description: Column policy. The canonical keys of the hidden fields.
+          items:
+            type: string
+        enabled:
+          type: boolean
+        status:
+          type: string
+          enum: [ok, broken, unchecked]
+          description: >-
+            Against the published layer: ok, broken (a field it names is gone
+            or was retyped; its principals are refused), or unchecked
+            (nothing is published).
+        problem:
+          $ref: '#/components/schemas/PolicyProblem'
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    DataPolicySet:
+      type: object
+      required: [data_source_id, semantic_version, policies]
+      properties:
+        data_source_id:
+          type: string
+          format: uuid
+        semantic_version:
+          type: integer
+          description: The published version the statuses were checked against; 0 when nothing is published.
+        policies:
+          type: array
+          items:
+            $ref: '#/components/schemas/DataPolicy'
+
+    CreateDataPolicyRequest:
+      type: object
+      additionalProperties: false
+      required: [name, kind]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        kind:
+          type: string
+          enum: [row, column]
+        role:
+          type: string
+          enum: [editor, viewer]
+        user_id:
+          type: string
+          format: uuid
+        field:
+          type: string
+          minLength: 1
+        op:
+          type: string
+          enum: [eq, neq, in, lt, lte, gt, gte, between]
+        value: {}
+        hidden:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: string
+            minLength: 1
+        enabled:
+          type: boolean
+          default: true
+
+    UpdateDataPolicyRequest:
+      type: object
+      additionalProperties: false
+      description: 'A patch: only the fields present are changed.'
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        role:
+          type: string
+          enum: [editor, viewer, '']
+          description: An empty string applies the policy to every non-administrator role.
+        user_id:
+          type: string
+          description: A user id, or an empty string for everyone of the role.
+        field:
+          type: string
+          minLength: 1
+        op:
+          type: string
+          enum: [eq, neq, in, lt, lte, gt, gte, between]
+        value: {}
+        hidden:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: string
+            minLength: 1
+        enabled:
+          type: boolean
+
+    PolicyRowRule:
+      type: object
+      additionalProperties: false
+      required: [field, op, value]
+      properties:
+        field:
+          type: string
+        op:
+          type: string
+        value: {}
+
+    EffectivePolicies:
+      type: object
+      required: [user_id, role, data_source_id, rows, hidden, policies]
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        role:
+          type: string
+        data_source_id:
+          type: string
+          format: uuid
+        policy_version:
+          type: string
+          description: The version every plan of this user on this data source carries; part of the cache key.
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/PolicyRowRule'
+        hidden:
+          type: array
+          items:
+            type: string
+        policies:
+          type: array
+          description: The names of the policies that applied.
+          items:
+            type: string
+
+    Error:
+      type: object
+      required: [code, message, request_id]
+      properties:
+        code:
+          type: string
+          description: >-
+            Stable machine-readable code. Shared codes: validation_failed,
+            unauthorized, forbidden, not_found, conflict, rate_limited,
+            internal_error. A rejected QuerySpec carries its planning code
+            instead: INVALID_SPEC, UNKNOWN_MODEL, UNKNOWN_FIELD,
+            INVALID_EXPRESSION, SEMANTIC_NOT_PUBLISHED,
+            INVALID_SEMANTIC_LAYER, INVALID_JOIN_DEFINITION,
+            AMBIGUOUS_JOIN_PATH, NO_JOIN_PATH, INVALID_JOIN_PATH,
+            JOIN_PATH_CONFLICT, FAN_OUT_AGGREGATE, INCOMPATIBLE_AGGREGATION,
+            BUDGET_EXCEEDED, RESTRICTED_FIELD, METRIC_CYCLE,
+            POLICY_BROKEN. FORBIDDEN and RESTRICTED_FIELD are authorization
+            decisions and are returned with HTTP 403; POLICY_BROKEN is a
+            misconfiguration on the administrator's side and is returned with
+            HTTP 500; every other planning code is a 400.
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorDetail'
+        request_id:
+          type: string

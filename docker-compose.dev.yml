@@ -1,0 +1,39 @@
+# Dev overlay: databases only. The API runs natively with hot reload
+# (`make backend-dev`, air) and the SPA with Vite (`make web-dev`).
+# Postgres is exposed on 127.0.0.1:5433, Redis on 127.0.0.1:6380 to avoid
+# clashing with local services.
+name: lumen-dev
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_USER: lumen
+      POSTGRES_PASSWORD: lumen
+      POSTGRES_DB: lumen
+    volumes:
+      # Postgres 18+ mount layout (see docker-library/postgres#37).
+      - pgdata_dev:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lumen -d lumen"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    image: redis:8-alpine
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - redisdata_dev:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  pgdata_dev:
+  redisdata_dev:

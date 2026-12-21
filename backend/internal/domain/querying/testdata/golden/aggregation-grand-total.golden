@@ -1,0 +1,48 @@
+# aggregation-grand-total
+# no dimension: one row, no GROUP BY.
+SQL SELECT SUM("events"."amount") AS "events.sum", COUNT("events"."amount") AS "events.count" FROM "events" LIMIT 100
+PARAMS []
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "events",
+  "scan": {
+    "model": "events",
+    "table": "events"
+  },
+  "joins": [],
+  "dimensions": [],
+  "measures": [
+    {
+      "field": {
+        "model": "events",
+        "name": "sum",
+        "column": "amount",
+        "type": ""
+      },
+      "agg": "sum",
+      "label": "events.sum"
+    },
+    {
+      "field": {
+        "model": "events",
+        "name": "count",
+        "column": "amount",
+        "type": ""
+      },
+      "agg": "count",
+      "label": "events.count"
+    }
+  ],
+  "filters": [],
+  "sort": [],
+  "limit": 100,
+  "complexity": {
+    "joins": 0,
+    "filters": 0,
+    "group_bys": 0,
+    "measures": 2,
+    "sorts": 0,
+    "points": 2
+  }
+}

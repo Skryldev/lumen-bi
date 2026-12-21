@@ -1,0 +1,126 @@
+/*
+ * Lumen BI design tokens — single source of truth for color, type, radii and
+ * elevation. Referenced by Tailwind via @theme in globals.css and by the
+ * ECharts theme factory. WCAG AA contrast checked for text/surface pairs.
+ * Digits are ALWAYS Latin in both locales (enforced in formatters, not CSS).
+ */
+
+:root {
+  color-scheme: light;
+
+  /* ---- Brand ---------------------------------------------------------- */
+  --lumen-primary: #4f46e5;        /* indigo-600 — primary actions, focus  */
+  --lumen-primary-hover: #4338ca;  /* indigo-700 */
+  --lumen-primary-active: #3730a3; /* indigo-800 */
+  --lumen-primary-fg: #ffffff;     /* text on primary */
+  --lumen-primary-subtle: #eef2ff; /* indigo-50 — selected rows, chips */
+  --lumen-accent: #0d9488;         /* teal-600 — secondary emphasis */
+
+  /* ---- Neutrals (slate) ----------------------------------------------- */
+  --lumen-bg: #f8fafc;             /* app background */
+  --lumen-surface: #ffffff;        /* cards, panels */
+  --lumen-surface-2: #f1f5f9;      /* nested surfaces, table headers */
+  --lumen-border: #e2e8f0;         /* slate-200 */
+  --lumen-border-strong: #cbd5e1;  /* slate-300 */
+  --lumen-fg: #0f172a;             /* slate-900 body text */
+  --lumen-fg-muted: #475569;       /* slate-600 secondary text */
+  --lumen-fg-subtle: #64748b;      /* slate-500 placeholders — 4.7:1 on white */
+
+  /* ---- Semantic -------------------------------------------------------- */
+  /* Status foregrounds are the 700 shades so badge text on the matching
+     subtle background clears WCAG AA (4.5:1): 5.2, 4.8 and 5.9. */
+  --lumen-success: #047857;
+  --lumen-success-subtle: #ecfdf5;
+  --lumen-warning: #b45309;
+  --lumen-warning-subtle: #fffbeb;
+  --lumen-danger: #b91c1c;
+  --lumen-danger-subtle: #fef2f2;
+  --lumen-info: #0369a1;
+  --lumen-info-subtle: #f0f9ff;
+
+  /* ---- Categorical chart palette (colorblind-safe, Okabe–Ito derived,
+         ordered so adjacent hues stay distinguishable; light-theme variants
+         are darkened for white surfaces) -------------------------------- */
+  --cat-1: #4f46e5; /* indigo    */
+  --cat-2: #d97706; /* amber     */
+  --cat-3: #0d9488; /* teal      */
+  --cat-4: #dc2626; /* red       */
+  --cat-5: #0284c7; /* sky       */
+  --cat-6: #7c3aed; /* violet    */
+  --cat-7: #65a30d; /* lime      */
+  --cat-8: #db2777; /* magenta   */
+  --cat-9: #64748b; /* slate     */
+  --cat-10: #b45309; /* brown    */
+
+  /* ---- Typography scale (px, rem-locked; digits always Latin) ---------- */
+  --text-2xs: 0.75rem;  /* 12 */
+  --text-xs: 0.8125rem; /* 13 */
+  --text-sm: 0.875rem;  /* 14 — default UI size */
+  --text-base: 1rem;    /* 16 */
+  --text-lg: 1.25rem;   /* 20 */
+  --text-xl: 1.5rem;    /* 24 */
+  --text-2xl: 2rem;     /* 32 */
+
+  /* ---- Shape & elevation ----------------------------------------------- */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06);
+  --shadow-pop: 0 4px 6px -1px rgb(15 23 42 / 0.08), 0 10px 15px -3px rgb(15 23 42 / 0.10);
+
+  /* ---- Motion ----------------------------------------------------------- */
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  --dur-slow: 250ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --lumen-primary: #818cf8;        /* indigo-400 — brighter for dark bg */
+  --lumen-primary-hover: #a5b4fc;
+  --lumen-primary-active: #6366f1;
+  --lumen-primary-fg: #1e1b4b;     /* dark text on bright primary */
+  --lumen-primary-subtle: #1e1b4b; /* indigo-950-ish subtle surface */
+  --lumen-accent: #2dd4bf;
+
+  --lumen-bg: #0b1120;             /* deeper than slate-900 for calm */
+  --lumen-surface: #111827;        /* slate-900 cards */
+  --lumen-surface-2: #1e293b;      /* slate-800 nested */
+  --lumen-border: #1e293b;
+  --lumen-border-strong: #334155;
+  --lumen-fg: #e2e8f0;             /* slate-200 */
+  --lumen-fg-muted: #94a3b8;       /* slate-400 */
+  --lumen-fg-subtle: #64748b;      /* slate-500 */
+
+  --lumen-success: #34d399;
+  --lumen-success-subtle: #052e22;
+  --lumen-warning: #fbbf24;
+  --lumen-warning-subtle: #451a03;
+  --lumen-danger: #f87171;
+  --lumen-danger-subtle: #450a0a;
+  --lumen-info: #38bdf8;
+  --lumen-info-subtle: #082f49;
+
+  --cat-1: #818cf8;
+  --cat-2: #fbbf24;
+  --cat-3: #2dd4bf;
+  --cat-4: #f87171;
+  --cat-5: #38bdf8;
+  --cat-6: #a78bfa;
+  --cat-7: #a3e635;
+  --cat-8: #f472b6;
+  --cat-9: #94a3b8;
+  --cat-10: #d97706;
+
+  --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.30), 0 1px 3px 0 rgb(0 0 0 / 0.35);
+  --shadow-pop: 0 4px 6px -1px rgb(0 0 0 / 0.4), 0 10px 15px -3px rgb(0 0 0 / 0.45);
+}
+
+/* Respect the OS setting even before JS applies a theme class. */
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not(.dark) {
+    color-scheme: dark;
+  }
+}

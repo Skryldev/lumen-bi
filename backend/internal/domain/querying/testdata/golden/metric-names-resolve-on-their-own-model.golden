@@ -1,0 +1,84 @@
+# metric-names-resolve-on-their-own-model
+# a bare name in a formula is the measure of the formula's own model, even when the base model has one of the same name.
+SQL SELECT "orders"."status" AS "orders.status", (COUNT(*) * 2) AS "customers.orders_per_customer" FROM "orders" LEFT JOIN "customers" AS "customers" ON "orders"."customer_id" = "customers"."id" GROUP BY "orders"."status" LIMIT 100
+PARAMS []
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "orders",
+  "scan": {
+    "model": "orders",
+    "table": "orders"
+  },
+  "joins": [
+    {
+      "edge": {
+        "id": "j-001-orders-customers",
+        "from_model": "orders",
+        "to_model": "customers",
+        "type": "left",
+        "cardinality": "many_to_one",
+        "from_column": "customer_id",
+        "to_column": "id"
+      },
+      "forward": true,
+      "from_model": "orders",
+      "to_model": "customers",
+      "cardinality": "many_to_one",
+      "to_table": "customers"
+    }
+  ],
+  "dimensions": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "status",
+        "column": "status",
+        "type": "string"
+      },
+      "label": "orders.status"
+    }
+  ],
+  "measures": [
+    {
+      "field": {
+        "model": "customers",
+        "name": "orders_per_customer",
+        "column": "",
+        "type": ""
+      },
+      "derived": {
+        "kind": "mul",
+        "x": {
+          "kind": "agg",
+          "agg": {
+            "field": {
+              "model": "customers",
+              "name": "row_count",
+              "column": "",
+              "type": ""
+            },
+            "agg": "count",
+            "label": ""
+          }
+        },
+        "y": {
+          "kind": "num",
+          "number": 2
+        }
+      },
+      "label": "customers.orders_per_customer"
+    }
+  ],
+  "filters": [],
+  "sort": [],
+  "limit": 100,
+  "complexity": {
+    "joins": 1,
+    "filters": 0,
+    "group_bys": 1,
+    "measures": 1,
+    "sorts": 0,
+    "points": 6
+  }
+}

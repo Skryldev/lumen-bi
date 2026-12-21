@@ -1,0 +1,4 @@
+# reject-malformed-spec
+# an unknown operator and an unselected sort key.
+ERROR INVALID_SPEC
+sort field "status" must be selected as a dimension or measure

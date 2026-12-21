@@ -1,0 +1,69 @@
+# relative-last-7-days
+# the seven days ending with today, half-open.
+SQL SELECT SUM("events"."amount") AS "events.sum" FROM "events" WHERE "events"."happened_at" >= $1 AND "events"."happened_at" < $2 LIMIT 100
+PARAMS ["2026-06-09T00:00:00Z","2026-06-16T00:00:00Z"]
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "events",
+  "scan": {
+    "model": "events",
+    "table": "events"
+  },
+  "joins": [],
+  "dimensions": [],
+  "measures": [
+    {
+      "field": {
+        "model": "events",
+        "name": "sum",
+        "column": "amount",
+        "type": ""
+      },
+      "agg": "sum",
+      "label": "events.sum"
+    }
+  ],
+  "filters": [
+    {
+      "field": {
+        "model": "events",
+        "name": "happened_at",
+        "column": "happened_at",
+        "type": "time"
+      },
+      "op": "relative",
+      "values": [
+        "2026-06-09T00:00:00Z",
+        "2026-06-16T00:00:00Z"
+      ],
+      "source": "user",
+      "time_op": "last_7_days"
+    }
+  ],
+  "time_operations": [
+    {
+      "field": {
+        "model": "events",
+        "name": "happened_at",
+        "column": "happened_at",
+        "type": "time"
+      },
+      "op": "relative",
+      "range": "last_7_days",
+      "from": "2026-06-09T00:00:00Z",
+      "to": "2026-06-16T00:00:00Z",
+      "as_of": "2026-06-15T10:30:00Z"
+    }
+  ],
+  "sort": [],
+  "limit": 100,
+  "complexity": {
+    "joins": 0,
+    "filters": 1,
+    "group_bys": 0,
+    "measures": 1,
+    "sorts": 0,
+    "points": 2
+  }
+}

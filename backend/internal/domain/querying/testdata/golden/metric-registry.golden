@@ -1,0 +1,67 @@
+# metric-registry
+# a registry metric composes semantic measures; it is labelled on its model.
+SQL SELECT "orders"."status" AS "orders.status", (SUM("orders"."total_cents") / 100) AS "orders.take_rate" FROM "orders" GROUP BY "orders"."status" LIMIT 100
+PARAMS []
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "orders",
+  "scan": {
+    "model": "orders",
+    "table": "orders"
+  },
+  "joins": [],
+  "dimensions": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "status",
+        "column": "status",
+        "type": "string"
+      },
+      "label": "orders.status"
+    }
+  ],
+  "measures": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "take_rate",
+        "column": "",
+        "type": ""
+      },
+      "derived": {
+        "kind": "div",
+        "x": {
+          "kind": "agg",
+          "agg": {
+            "field": {
+              "model": "orders",
+              "name": "total_cents_sum",
+              "column": "total_cents",
+              "type": ""
+            },
+            "agg": "sum",
+            "label": ""
+          }
+        },
+        "y": {
+          "kind": "num",
+          "number": 100
+        }
+      },
+      "label": "orders.take_rate"
+    }
+  ],
+  "filters": [],
+  "sort": [],
+  "limit": 100,
+  "complexity": {
+    "joins": 0,
+    "filters": 0,
+    "group_bys": 1,
+    "measures": 1,
+    "sorts": 0,
+    "points": 3
+  }
+}

@@ -1,0 +1,53 @@
+# injection-value-is-bound
+# a hostile value never reaches the SQL text: it is one bound parameter.
+SQL SELECT COUNT(*) AS "orders.row_count" FROM "orders" WHERE "orders"."status" IN ($1, $2) LIMIT 100
+PARAMS ["x'); DROP TABLE orders; --","y\" OR \"1\"=\"1"]
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "orders",
+  "scan": {
+    "model": "orders",
+    "table": "orders"
+  },
+  "joins": [],
+  "dimensions": [],
+  "measures": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "row_count",
+        "column": "",
+        "type": ""
+      },
+      "agg": "count",
+      "label": "orders.row_count"
+    }
+  ],
+  "filters": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "status",
+        "column": "status",
+        "type": "string"
+      },
+      "op": "in",
+      "values": [
+        "x'); DROP TABLE orders; --",
+        "y\" OR \"1\"=\"1"
+      ],
+      "source": "user"
+    }
+  ],
+  "sort": [],
+  "limit": 100,
+  "complexity": {
+    "joins": 0,
+    "filters": 1,
+    "group_bys": 0,
+    "measures": 1,
+    "sorts": 0,
+    "points": 2
+  }
+}

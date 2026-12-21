@@ -1,0 +1,4 @@
+# reject-invalid-expression
+# a derived measure whose formula does not parse.
+ERROR INVALID_EXPRESSION
+measure "orders.broken" is invalid: measure "broken": expression ends unexpectedly

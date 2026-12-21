@@ -1,0 +1,6 @@
+# Generated-code drift check — 2026-12-21T21:09:41Z
+oapi-codegen v2.9.0 (go tool, go.mod-pinned): exit 0
+sqlc v1.31.1 (go tool): exit 0
+orval v8.55.0 (package.json ^8.52.0): exit 0
+git status after regeneration: no modifications under backend/internal/adapters, frontend/src/api/generated
+RESULT: PASS — generated code in sync with api/openapi.yaml

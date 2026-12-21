@@ -1,0 +1,9 @@
+# Toolchain check — 2026-12-21T20:52:24Z
+go version go1.27.5 linux/amd64
+node: v22.24.0
+npm: 10.9.9
+Docker version 29.9.1, build dfc520d
+Docker Compose version v5.6.0
+docker-server: 29.9.1 (Ubuntu 26.04 LTS)
+golangci-lint: via 'go tool' (go.mod tool directive)
+go.mod: go 1.27.4

@@ -1,0 +1,4 @@
+# reject-incompatible-aggregation
+# a filter on a measure: filtering aggregated results is not supported.
+ERROR INCOMPATIBLE_AGGREGATION
+filters apply to dimensions, not measures: "total_cents_sum" is a measure (filtering aggregated results is not supported)

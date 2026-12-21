@@ -1,0 +1,4 @@
+# reject-unknown-field
+# a measure that is neither a measure nor a published metric.
+ERROR UNKNOWN_FIELD
+"profit" is neither a measure of this semantic version nor a published metric

@@ -1,0 +1,5 @@
+# reject-invalid-join-path
+# an explicit path that does not exist is refused with the reason.
+ERROR INVALID_JOIN_PATH
+explicit join path to "regions" is invalid: no relationship connects "customers" to "regions"
+DETAILS [{"key":"model","value":"regions"},{"key":"path","value":["customers","regions"]}]

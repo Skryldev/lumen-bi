@@ -1,0 +1,5 @@
+# reject-budget-points
+# over the weighted budget; the dimension, the current value and the limit are named.
+ERROR BUDGET_EXCEEDED
+query exceeds the points budget: 11 used, 10 allowed
+DETAILS [{"key":"current","value":11},{"key":"limit","value":10},{"key":"which","value":"points"}]

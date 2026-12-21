@@ -1,0 +1,5 @@
+# reject-ambiguous-bare-name
+# a bare name that matches several fields must be qualified.
+ERROR UNKNOWN_FIELD
+"name" matches several fields; qualify it as model.name
+DETAILS [{"key":"candidates","value":["categories.name","products.name","regions.name"]},{"key":"field","value":"name"}]

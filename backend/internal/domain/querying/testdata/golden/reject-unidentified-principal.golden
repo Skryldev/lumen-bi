@@ -1,0 +1,4 @@
+# reject-unidentified-principal
+# a request without an identified principal never reaches the data.
+ERROR FORBIDDEN
+the request has no identified principal

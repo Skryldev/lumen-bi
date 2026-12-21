@@ -1,0 +1,65 @@
+# join-parallel-relationships-pinned
+# two relationships join orders to customers on different keys; the hint names one by its id.
+SQL SELECT "customers"."country" AS "customers.country", COUNT(*) AS "orders.row_count" FROM "orders" LEFT JOIN "customers" AS "customers" ON "orders"."referrer_id" = "customers"."id" GROUP BY "customers"."country" LIMIT 100
+PARAMS []
+PLAN {
+  "plan_version": 1,
+  "semantic_version": 1,
+  "base_model": "orders",
+  "scan": {
+    "model": "orders",
+    "table": "orders"
+  },
+  "joins": [
+    {
+      "edge": {
+        "id": "j-002-orders-customers",
+        "from_model": "orders",
+        "to_model": "customers",
+        "type": "left",
+        "cardinality": "many_to_one",
+        "from_column": "referrer_id",
+        "to_column": "id"
+      },
+      "forward": true,
+      "from_model": "orders",
+      "to_model": "customers",
+      "cardinality": "many_to_one",
+      "to_table": "customers"
+    }
+  ],
+  "dimensions": [
+    {
+      "field": {
+        "model": "customers",
+        "name": "country",
+        "column": "country",
+        "type": "string"
+      },
+      "label": "customers.country"
+    }
+  ],
+  "measures": [
+    {
+      "field": {
+        "model": "orders",
+        "name": "row_count",
+        "column": "",
+        "type": ""
+      },
+      "agg": "count",
+      "label": "orders.row_count"
+    }
+  ],
+  "filters": [],
+  "sort": [],
+  "limit": 100,
+  "complexity": {
+    "joins": 1,
+    "filters": 0,
+    "group_bys": 1,
+    "measures": 1,
+    "sorts": 0,
+    "points": 6
+  }
+}

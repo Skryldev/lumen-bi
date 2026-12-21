@@ -1,0 +1,5 @@
+# reject-budget-row-limit
+# a row limit above the configured maximum.
+ERROR BUDGET_EXCEEDED
+limit exceeds the maximum of 10000 rows
+DETAILS [{"key":"current","value":100000},{"key":"limit","value":10000},{"key":"which","value":"row_limit"}]
