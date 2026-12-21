@@ -1,5 +1,11 @@
 # Lumen BI — Architecture
 
+Companion documents: `architecture/diagrams.md` (system, layering, query
+pipeline, domain and lineage diagrams) · `architecture/nfr.md` (non-functional
+requirements and budgets, ADR-0019) · `security.md` (threat model) ·
+`adr/` (decision records) · `architecture/v2-completion-matrix.md`
+(requirement-level completion).
+
 ## Overview
 
 Lumen BI is a self-hosted BI platform: connect a read-only PostgreSQL database,
