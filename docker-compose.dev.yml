@@ -23,7 +23,7 @@ services:
       retries: 12
 
   redis:
-    image: redis:8-alpine
+    image: redis:8.2-alpine
     ports:
       - "127.0.0.1:6380:6379"
     volumes:

@@ -1,13 +1,35 @@
-# Lumen BI web image: builds the SPA, serves it with Caddy which also proxies
-# /api to the api service. Build context is the repository root.
-FROM node:22-alpine AS spa
-WORKDIR /app
-COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci
-COPY frontend/ .
-RUN npm run build
+# syntax=docker/dockerfile:1.7
 
-FROM caddy:2-alpine
+# ─────────────────────────────────────────────────────────────
+# Stage 1: Build SPA with Bun
+# ─────────────────────────────────────────────────────────────
+FROM oven/bun:1.5.0-alpine AS spa
+
+WORKDIR /app
+
+# Copy only dependency manifests first to maximize layer caching
+COPY frontend/package.json frontend/bun.lock* ./
+
+# Install dependencies with frozen lockfile (reproducible builds)
+RUN bun install --frozen-lockfile --production=false
+
+# Copy source code
+COPY frontend/ .
+
+# Build the SPA
+RUN bun run build
+
+# ─────────────────────────────────────────────────────────────
+# Stage 2: Serve with Caddy (reverse proxy + static files)
+# ─────────────────────────────────────────────────────────────
+FROM caddy:2.11-alpine AS runtime
+
+# Copy Caddy config
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
+
+# Copy built SPA assets
 COPY --from=spa /app/dist /srv
+
 EXPOSE 80
+
+# Caddy's default entrypoint runs `caddy run --config /etc/caddy/Caddyfile`
