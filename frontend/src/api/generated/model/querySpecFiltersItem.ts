@@ -11,5 +11,6 @@ import type { QuerySpecFiltersItemOp } from './querySpecFiltersItemOp';
 export type QuerySpecFiltersItem = {
   field: string;
   op: QuerySpecFiltersItemOp;
+  /** Scalar, array, or {relative: name}. Relative names: today, yesterday, last_7_days, last_30_days, this_week, this_month, this_quarter, last_quarter, this_year, month_to_date, quarter_to_date, year_to_date, plus rolling windows sent as {"relative": "last_n_days", "n": 30} (or last_n_months; n 1..3650 days / 1..120 months). Unknown names are refused. */
   value?: unknown;
 };

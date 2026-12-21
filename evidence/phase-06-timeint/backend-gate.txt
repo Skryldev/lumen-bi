@@ -1,0 +1,15 @@
+ok  	github.com/lumenbi/backend/internal/adapters/crypto	0.119s
+ok  	github.com/lumenbi/backend/internal/adapters/http	174.469s
+ok  	github.com/lumenbi/backend/internal/adapters/pgdriver	0.004s
+ok  	github.com/lumenbi/backend/internal/arch	0.010s
+ok  	github.com/lumenbi/backend/internal/config	0.002s
+ok  	github.com/lumenbi/backend/internal/domain/authz	0.003s
+ok  	github.com/lumenbi/backend/internal/domain/datasource	0.003s
+ok  	github.com/lumenbi/backend/internal/domain/governance	0.003s
+ok  	github.com/lumenbi/backend/internal/domain/lineage	0.027s
+ok  	github.com/lumenbi/backend/internal/domain/metrics	0.002s
+ok  	github.com/lumenbi/backend/internal/domain/querying	(cached)
+ok  	github.com/lumenbi/backend/internal/domain/semantic	0.003s
+ok  	github.com/lumenbi/backend/internal/domain/settings	0.097s
+# lint: 0 issues (after gofmt of timeint_test.go); vet clean; build clean
+# frontend: typecheck/lint PASS, vitest 39/39, i18n 755=755 (2026-12-21)

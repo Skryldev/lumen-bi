@@ -1,4 +1,5 @@
 import { ApiError } from '@/api/client'
+import { formatNumber } from '@/lib/format/numbers'
 import {
   ChartCreateVizType,
   ChartCreateVisibility,
@@ -38,7 +39,7 @@ export const GRAIN_LABEL_KEYS: Record<Grain, string> = {
   year: 'explore.grainYear',
 }
 
-/** Ops surfaced in the Phase 6 filter editor (time/range ops land later). */
+/** Ops surfaced in the filter editor. */
 export const FILTER_OPS = [
   'eq',
   'neq',
@@ -54,6 +55,7 @@ export const FILTER_OPS = [
   'not_null',
   'is_true',
   'is_false',
+  'relative',
 ] as const satisfies readonly FilterOp[]
 
 export const OP_LABEL_KEYS: Record<FilterOp, string> = {
@@ -91,7 +93,57 @@ const VALUE_OPS: readonly FilterOp[] = [
 ]
 
 export function opNeedsValue(op: FilterOp): boolean {
-  return VALUE_OPS.includes(op)
+  return op === 'relative' || VALUE_OPS.includes(op)
+}
+
+/**
+ * The relative ranges the API accepts (the contract's authority is the
+ * server; this list mirrors it for the picker). The two rolling kinds take
+ * a length N.
+ */
+export const RELATIVE_RANGES = [
+  'today',
+  'yesterday',
+  'last_7_days',
+  'last_30_days',
+  'this_week',
+  'this_month',
+  'this_quarter',
+  'last_quarter',
+  'this_year',
+  'month_to_date',
+  'quarter_to_date',
+  'year_to_date',
+] as const
+
+export const ROLLING_KINDS = ['last_n_days', 'last_n_months'] as const
+
+export type RelativeRange = (typeof RELATIVE_RANGES)[number] | (typeof ROLLING_KINDS)[number]
+
+export const RELATIVE_LABEL_KEYS: Record<RelativeRange, string> = {
+  today: 'explore.rel.today',
+  yesterday: 'explore.rel.yesterday',
+  last_7_days: 'explore.rel.last7',
+  last_30_days: 'explore.rel.last30',
+  this_week: 'explore.rel.thisWeek',
+  this_month: 'explore.rel.thisMonth',
+  this_quarter: 'explore.rel.thisQuarter',
+  last_quarter: 'explore.rel.lastQuarter',
+  this_year: 'explore.rel.thisYear',
+  month_to_date: 'explore.rel.mtd',
+  quarter_to_date: 'explore.rel.qtd',
+  year_to_date: 'explore.rel.ytd',
+  last_n_days: 'explore.rel.lastNDays',
+  last_n_months: 'explore.rel.lastNMonths',
+}
+
+/** Is this value text a well-formed rolling range ("last_n_days:30")? */
+export function isRollingValue(text: string): boolean {
+  const match = /^(last_n_days|last_n_months):(\d+)$/.exec(text.trim())
+  if (!match) return false
+  const n = Number(match[2])
+  const max = match[1] === 'last_n_months' ? 120 : 3650
+  return Number.isInteger(n) && n >= 1 && n <= max
 }
 
 export interface BuilderFilter {
@@ -144,6 +196,12 @@ function parseFilterValue(filter: BuilderFilter): unknown {
       .map((part) => coerceScalar(part))
       .filter((part) => part !== '')
   }
+  // A rolling range is authored as "last_n_days:30" and sent in the
+  // object form the API canonicalizes: {relative, n}.
+  if (filter.op === 'relative' && isRollingValue(trimmed)) {
+    const at = trimmed.indexOf(':')
+    return { relative: trimmed.slice(0, at), n: Number(trimmed.slice(at + 1)) }
+  }
   return coerceScalar(trimmed)
 }
 
@@ -185,7 +243,19 @@ export function buildSpec(state: BuilderState): QueryRunRequestSpec {
 export function filterSummary(filter: BuilderFilter, t: (key: string) => string): string {
   const opText = t(OP_LABEL_KEYS[filter.op])
   if (!opNeedsValue(filter.op)) return `${filter.field} ${opText}`
-  return `${filter.field} ${opText} ${filter.value.trim()}`
+  const raw = filter.value.trim()
+  // Relative ranges read in plain language: a known name translates, and a
+  // rolling range names its kind plus the length.
+  if (filter.op === 'relative') {
+    const labelKey = RELATIVE_LABEL_KEYS[raw as RelativeRange]
+    if (labelKey) return `${filter.field} ${opText} ${t(labelKey)}`
+    if (isRollingValue(raw)) {
+      const at = raw.indexOf(':')
+      const kind = raw.slice(0, at) as (typeof ROLLING_KINDS)[number]
+      return `${filter.field} ${opText} ${t(RELATIVE_LABEL_KEYS[kind])} ${formatNumber(Number(raw.slice(at + 1)))}`
+    }
+  }
+  return `${filter.field} ${opText} ${raw}`
 }
 
 export function sortSummary(sortItem: BuilderSort, t: (key: string) => string): string {
@@ -226,6 +296,10 @@ export function parseQuerySpec(raw: ChartFull['query_spec']): BuilderState {
       const field = item.field
       if (typeof field !== 'string' || !isFilterOp(item.op)) return null
       const rawValue = item.value
+      const rolling =
+        rawValue !== null && typeof rawValue === 'object' && !Array.isArray(rawValue)
+          ? (rawValue as Record<string, unknown>)
+          : null
       const value =
         typeof rawValue === 'string'
           ? rawValue
@@ -233,7 +307,12 @@ export function parseQuerySpec(raw: ChartFull['query_spec']): BuilderState {
             ? rawValue.map(String).join(', ')
             : rawValue === undefined || rawValue === null
               ? ''
-              : String(rawValue)
+              : // A rolling range round-trips as its canonical editor text.
+                rolling !== null &&
+                typeof rolling.relative === 'string' &&
+                typeof rolling.n === 'number'
+                ? `${rolling.relative}:${rolling.n}`
+                : String(rawValue)
       return { field, op: item.op, value }
     })
     .filter((filter): filter is BuilderFilter => filter !== null)

@@ -210,6 +210,36 @@ func goldenCases() []goldenCase {
 				s.Filters = []FilterSpec{{Field: "happened_at", Op: OpRelative, Value: "this_year"}}
 			})
 		})},
+		{"relative-month-to-date", "from the start of June through the whole of today — the month's future days are not included (this_month reaches July 1).", plan(func() (*fixture, Spec) {
+			return typed(), spec("events", []string{"sum"}, nil, func(s *Spec) {
+				s.Filters = []FilterSpec{{Field: "happened_at", Op: OpRelative, Value: "month_to_date"}}
+			})
+		})},
+		{"relative-quarter-to-date", "from the start of Q2 through the whole of today.", plan(func() (*fixture, Spec) {
+			return typed(), spec("events", []string{"sum"}, nil, func(s *Spec) {
+				s.Filters = []FilterSpec{{Field: "happened_at", Op: OpRelative, Value: "quarter_to_date"}}
+			})
+		})},
+		{"relative-year-to-date", "from the start of 2026 through the whole of today.", plan(func() (*fixture, Spec) {
+			return typed(), spec("events", []string{"sum"}, nil, func(s *Spec) {
+				s.Filters = []FilterSpec{{Field: "happened_at", Op: OpRelative, Value: "year_to_date"}}
+			})
+		})},
+		{"relative-last-n-days", "the rolling form {\"relative\":\"last_n_days\",\"n\":14} canonicalizes to last_n_days:14: the 14 days ending today, half-open.", plan(func() (*fixture, Spec) {
+			return typed(), spec("events", []string{"sum"}, nil, func(s *Spec) {
+				s.Filters = []FilterSpec{{Field: "happened_at", Op: OpRelative, Value: map[string]any{"relative": "last_n_days", "n": float64(14)}}}
+			})
+		})},
+		{"relative-last-n-months", "the rolling form {\"relative\":\"last_n_months\",\"n\":6}: six months aligned to month boundaries (January 1 through today), so a comparison shift lands on whole months.", plan(func() (*fixture, Spec) {
+			return typed(), spec("events", []string{"sum"}, nil, func(s *Spec) {
+				s.Filters = []FilterSpec{{Field: "happened_at", Op: OpRelative, Value: map[string]any{"relative": "last_n_months", "n": float64(6)}}}
+			})
+		})},
+		{"reject-rolling-out-of-range", "a rolling length past the cap is refused with an explanation, not silently clamped.", plan(func() (*fixture, Spec) {
+			return typed(), spec("events", []string{"sum"}, nil, func(s *Spec) {
+				s.Filters = []FilterSpec{{Field: "happened_at", Op: OpRelative, Value: map[string]any{"relative": "last_n_days", "n": float64(3651)}}}
+			})
+		})},
 		{"relative-workspace-zone", "the workspace zone decides what \"today\" is: 22:30 UTC is already the next day in Tehran, and the bounds carry the zone's offset (Iran has no daylight-saving time: +03:30 all year).", func() PlanInput {
 			tehran, err := time.LoadLocation("Asia/Tehran")
 			if err != nil {

@@ -1,0 +1,5 @@
+# reject-rolling-out-of-range
+# a rolling length past the cap is refused with an explanation, not silently clamped.
+ERROR INVALID_SPEC
+filter value: a last_n_days range needs a whole "n" of 1..3650
+DETAILS [{"key":"loc","value":"filters"}]

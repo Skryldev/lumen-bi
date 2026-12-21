@@ -4,6 +4,11 @@
 // fully parameterized SQL.
 package querying
 
+import (
+	"strconv"
+	"strings"
+)
+
 // SortDir is a sort direction.
 type SortDir string
 
@@ -52,16 +57,60 @@ const (
 	RelThisQuarter RelativeDate = "this_quarter"
 	RelLastQuarter RelativeDate = "last_quarter"
 	RelThisYear    RelativeDate = "this_year"
+
+	// Period-to-date ranges span from the start of the period through the
+	// whole of today — unlike "this_month" and friends they never include
+	// future dates of the current period.
+	RelMonthToDate   RelativeDate = "month_to_date"
+	RelQuarterToDate RelativeDate = "quarter_to_date"
+	RelYearToDate    RelativeDate = "year_to_date"
+
+	// Rolling windows carry their length. The spec form is the object
+	// {"relative": "last_n_days", "n": 30} ("last_n_months" likewise);
+	// normalization canonicalizes it to "last_n_days:30", which is what the
+	// plan, the cache key and the golden corpus all see. Like the fixed
+	// ranges, a rolling window includes the whole of today.
+	RelLastNDays   RelativeDate = "last_n_days"
+	RelLastNMonths RelativeDate = "last_n_months"
 )
 
-// ValidRelative reports whether the range is supported.
+// Rolling-window length bounds: long enough for any dashboard, short enough
+// that a range cannot degenerate into a full-table scan in disguise.
+const (
+	maxRollingDays   = 3650 // ten years
+	maxRollingMonths = 120  // ten years
+)
+
+// rollingLength returns the length of a canonical rolling range
+// ("last_n_days:30") and whether the form is well-formed at all.
+func rollingLength(r RelativeDate) (string, int, bool) {
+	s := string(r)
+	for kind, max := range map[string]int{string(RelLastNDays): maxRollingDays, string(RelLastNMonths): maxRollingMonths} {
+		prefix := kind + ":"
+		if !strings.HasPrefix(s, prefix) {
+			continue
+		}
+		n, err := strconv.Atoi(s[len(prefix):])
+		if err != nil || n < 1 || n > max {
+			return kind, 0, false
+		}
+		return kind, n, true
+	}
+	return "", 0, false
+}
+
+// ValidRelative reports whether the range is supported — the fixed named
+// ranges, the period-to-date ranges, and a well-formed canonical rolling
+// range ("last_n_days:30").
 func ValidRelative(r RelativeDate) bool {
 	switch r {
 	case RelToday, RelYesterday, RelLast7Days, RelLast30Days, RelThisWeek,
-		RelThisMonth, RelThisQuarter, RelLastQuarter, RelThisYear:
+		RelThisMonth, RelThisQuarter, RelLastQuarter, RelThisYear,
+		RelMonthToDate, RelQuarterToDate, RelYearToDate:
 		return true
 	}
-	return false
+	_, _, ok := rollingLength(r)
+	return ok
 }
 
 // DimensionSpec is one grouping field with an optional time grain.

@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -255,8 +256,10 @@ func normalizeNames(names []string) []string {
 }
 
 // normalizeValue converts integers to float64 (JSON numbers decode as
-// float64; Go callers may pass ints) and the {"relative": "x"} object form
-// to the plain string, so equal values compare equal.
+// float64; Go callers may pass ints), the {"relative": "x"} object form to
+// the plain string, and the rolling-window form {"relative":
+// "last_n_days", "n": 30} to its canonical "last_n_days:30" string — so
+// equal ranges compare equal and the plan hash sees one shape.
 func normalizeValue(v any) (any, error) {
 	switch t := v.(type) {
 	case nil:
@@ -280,13 +283,60 @@ func normalizeValue(v any) (any, error) {
 		}
 		return out, nil
 	case map[string]any:
-		if rel, ok := t["relative"].(string); ok && len(t) == 1 {
-			return rel, nil
+		if rel, ok := t["relative"].(string); ok {
+			switch RelativeDate(rel) {
+			case RelLastNDays, RelLastNMonths:
+				if len(t) != 2 {
+					return nil, fmt.Errorf("a %s range needs exactly \"relative\" and \"n\"", rel)
+				}
+				n, ok := rollingN(t["n"], rel)
+				if !ok {
+					return nil, fmt.Errorf("a %s range needs a whole \"n\" of 1..%d", rel, rollingMax(rel))
+				}
+				return rel + ":" + strconv.Itoa(n), nil
+			default:
+				if len(t) == 1 {
+					return rel, nil
+				}
+			}
 		}
 		return nil, fmt.Errorf("unsupported object value")
 	default:
 		return nil, fmt.Errorf("unsupported value of type %T", v)
 	}
+}
+
+// rollingMax returns the length cap of a rolling range kind.
+func rollingMax(kind string) int {
+	if kind == string(RelLastNMonths) {
+		return maxRollingMonths
+	}
+	return maxRollingDays
+}
+
+// rollingN validates the "n" of a rolling-window spec value: a whole number
+// in range for the kind. JSON numbers arrive as float64; Go callers may
+// pass ints.
+func rollingN(raw any, kind string) (int, bool) {
+	var f float64
+	switch t := raw.(type) {
+	case float64:
+		f = t
+	case int:
+		f = float64(t)
+	case int64:
+		f = float64(t)
+	default:
+		return 0, false
+	}
+	n := int(f)
+	if f != float64(n) {
+		return 0, false
+	}
+	if n < 1 || n > rollingMax(kind) {
+		return 0, false
+	}
+	return n, true
 }
 
 // dedupeFilters keeps the first of each identical field/op/value triple.

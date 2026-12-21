@@ -81,8 +81,8 @@ Evidence roots: `evidence/step-a-adrs/` (Step A), `evidence/phase-07/` …
 | SEM-09 | Semantic versioning | COMPLETE_AND_VERIFIED | `semantic.Version`, publish | — | Step A smoke |
 | SEM-10 | Draft and publish workflow | COMPLETE_AND_VERIFIED | `app/semantic.go` | — | Step A smoke |
 | SEM-11 | Semantic validation | IMPLEMENTED_NOT_VERIFIED | `Measure.Validate`, service checks | Publish-time validation corpus | — |
-| SEM-12 | Time intelligence (previous period, YoY, MoM, QoQ, rolling, YTD/MTD/QTD, timezone) | PARTIALLY_IMPLEMENTED | `querying` relative ranges and time grains; `domain/settings` (workspace zone) | Previous period, YoY, MoM, QoQ, rolling, YTD/MTD/QTD | Phase 7 `unit-tests.txt` (`TestRelativeRanges`, `TestBetweenBounds`), `integration-planner.txt` |
-| SEM-13 | Period comparisons in queries | PARTIALLY_IMPLEMENTED | `querying/spec.go` (`ComparePreviousPeriod`, `ComparePreviousYear`), `planner.go` (`ComparisonPlan`), `comparison_test.go` | Comparison UI (FE-15); rolling/YTD modes (SEM-12 remainder); comparison results already part of plan and cache key | `evidence/baseline/backend-tests.txt` (`TestPeriodComparison*`, 2026-12-21) |
+| SEM-12 | Time intelligence (previous period, YoY, MoM, QoQ, rolling, YTD/MTD/QTD, timezone) | COMPLETE_AND_VERIFIED | `querying` relative ranges + `month_to_date`/`quarter_to_date`/`year_to_date` + rolling windows (`last_n_days`/`last_n_months`, canonical `kind:n`, caps 3650d/120mo); `domain/settings` (workspace zone) | UI date-range pickers for between/before/after (FE-05 polish) | `evidence/phase-06-timeint/` (bounds, canonicalization, rejections, hash identity, comparison interplay; golden corpus 70 cases), Phase 7-era range tests |
+| SEM-13 | Period comparisons in queries | COMPLETE_AND_VERIFIED | `querying/spec.go` (`ComparePreviousPeriod`/`Month`/`Quarter`/`Year`), `planner.go` (`ComparisonPlan`), `comparison_test.go` | Comparison UI (FE-15); comparisons are part of the plan and cache key, verified incl. rolling windows | `evidence/baseline/backend-tests.txt` (`TestPeriodComparison*`), `evidence/phase-06-timeint/` (comparison over a rolling window) |
 
 ## QRY — Query engine (§4.2)
 

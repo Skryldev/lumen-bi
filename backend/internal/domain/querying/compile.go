@@ -538,6 +538,28 @@ func resolveRelative(r RelativeDate, now time.Time) (string, string) {
 	case RelThisYear:
 		yearStart := time.Date(year, 1, 1, 0, 0, 0, 0, loc)
 		return iso(yearStart), iso(yearStart.AddDate(1, 0, 0))
+	// Period-to-date: from the start of the period through the whole of
+	// today — never the period's future dates.
+	case RelMonthToDate:
+		monthStart := time.Date(year, month, 1, 0, 0, 0, 0, loc)
+		return iso(monthStart), iso(days(1))
+	case RelQuarterToDate:
+		return iso(firstOfQuarter), iso(days(1))
+	case RelYearToDate:
+		yearStart := time.Date(year, 1, 1, 0, 0, 0, 0, loc)
+		return iso(yearStart), iso(days(1))
+	}
+	// Rolling windows arrive canonicalized ("last_n_days:14"). Days walk
+	// back day-aligned; months align to month starts so a comparison shift
+	// lands on whole months.
+	if kind, n, ok := rollingLength(r); ok {
+		switch RelativeDate(kind) {
+		case RelLastNDays:
+			return iso(days(-(n - 1))), iso(days(1))
+		case RelLastNMonths:
+			monthStart := time.Date(year, month, 1, 0, 0, 0, 0, loc)
+			return iso(monthStart.AddDate(0, -(n - 1), 0)), iso(days(1))
+		}
 	}
 	return iso(start), iso(days(1))
 }

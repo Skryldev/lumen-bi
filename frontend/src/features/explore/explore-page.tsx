@@ -87,6 +87,9 @@ import {
   filterSummary,
   opNeedsValue,
   parseQuerySpec,
+  RELATIVE_LABEL_KEYS,
+  RELATIVE_RANGES,
+  ROLLING_KINDS,
   sortSummary,
   vizFromApi,
   vizToApi,
@@ -726,10 +729,19 @@ function FilterEditor({
   const [field, setField] = useState('')
   const [op, setOp] = useState<QueryRunRequestSpecFiltersItemOp>('eq')
   const [value, setValue] = useState('')
+  // Relative ranges are picked, not typed: a fixed range goes straight
+  // into the value, a rolling kind composes with its length N.
+  const [range, setRange] = useState<string>('last_7_days')
+  const [rangeN, setRangeN] = useState('30')
+  const rolling = (ROLLING_KINDS as readonly string[]).includes(range)
+  const nValid = /^\d+$/.test(rangeN.trim()) && Number(rangeN) >= 1
+  const relativeValue =
+    rolling ? `${range}:${rangeN.trim() || '0'}` : range
+  const valueReady = op !== 'relative' || nValid
 
   const submit = () => {
-    if (field.trim() === '') return
-    onAdd({ field: field.trim(), op, value })
+    if (field.trim() === '' || !valueReady) return
+    onAdd({ field: field.trim(), op, value: op === 'relative' ? relativeValue : value })
     setField('')
     setValue('')
   }
@@ -767,7 +779,25 @@ function FilterEditor({
             ))}
           </SelectContent>
         </Select>
-        {opNeedsValue(op) ? (
+        {op === 'relative' ? (
+          <Select value={range} onValueChange={(next) => setRange(next)}>
+            <SelectTrigger className="h-7 px-2 text-2xs" aria-label={t('explore.filterValue')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {RELATIVE_RANGES.map((option) => (
+                <SelectItem key={option} value={option}>
+                  {t(RELATIVE_LABEL_KEYS[option])}
+                </SelectItem>
+              ))}
+              {ROLLING_KINDS.map((option) => (
+                <SelectItem key={option} value={option}>
+                  {t(RELATIVE_LABEL_KEYS[option])}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : opNeedsValue(op) ? (
           <Input
             value={value}
             onChange={(event) => setValue(event.target.value)}
@@ -779,7 +809,24 @@ function FilterEditor({
           <div aria-hidden className="h-7" />
         )}
       </div>
-      <Button size="sm" variant="outline" disabled={field.trim() === ''} onClick={submit}>
+      {op === 'relative' && rolling && (
+        <div className="flex items-center gap-1.5">
+          <label htmlFor="rolling-n" className="text-2xs text-fg-subtle">
+            {t('explore.rel.length')}
+          </label>
+          <Input
+            id="rolling-n"
+            inputMode="numeric"
+            value={rangeN}
+            onChange={(event) => setRangeN(event.target.value)}
+            aria-label={t('explore.rel.length')}
+            aria-invalid={!nValid}
+            className="h-7 w-20 text-2xs"
+          />
+          <span className="text-2xs text-fg-subtle">{t('explore.rel.lengthHint')}</span>
+        </div>
+      )}
+      <Button size="sm" variant="outline" disabled={field.trim() === '' || !valueReady} onClick={submit}>
         <Plus aria-hidden /> {t('explore.addFilter')}
       </Button>
     </section>
