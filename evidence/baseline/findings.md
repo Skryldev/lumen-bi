@@ -3,11 +3,18 @@
 ## Defects found
 
 ### D1 — Missing `frontend/package-lock.json` (build-breaking)
-`frontend/Dockerfile` runs `npm ci`, which requires a lockfile; CI's frontend
-job and its npm cache also reference it. From a clean checkout the web image
-and the CI frontend job cannot build. **Fixed in this baseline**: lockfile
-regenerated with npm 10.9.9 / Node 22.24.0 against `package.json`
-(React 19.3, Vite 8.4, TS 5.9 per package.json ranges) and committed.
+`frontend/Dockerfile` ran `npm ci`, which requires a lockfile; CI's frontend
+job and its npm cache also referenced it. From a clean checkout the web image
+and the CI frontend job could not build. **Fixed in this baseline**: lockfile
+regenerated with npm 10.9.9 / Node 22.24.0 and committed.
+**Resolution update (2026-12-21, later the same day):** the repository owner
+chose Bun as the frontend package manager and toolchain (commit ecfa4b2:
+`oven/bun:1.5.0-alpine`, `bun.lock`). Phase 1 completed that migration
+coherently — CI (setup-bun@v2, `bun install --frozen-lockfile`), Makefile,
+READMEs, docs — and `frontend/package-lock.json` was removed (with a
+`.gitignore` guard). D1 is closed by the Bun migration, not by the npm
+lockfile; the npm-lockfile cross-platform optional-deps hole (npm cli#4828,
+hit when the glibc-generated lockfile lacked musl bindings) is gone with it.
 
 ### D2 — CHANGELOG overclaim: PNG/PDF export
 `CHANGELOG.md` listed "chart/dashboard PNG, dashboard PDF" exports. No PNG or

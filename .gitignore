@@ -5,6 +5,9 @@
 node_modules/
 dist/
 coverage/
+# Frontend dependencies are locked with Bun (frontend/bun.lock); an npm
+# lockfile must not reappear while Bun is the package manager.
+frontend/package-lock.json
 
 # Go
 backend/bin/

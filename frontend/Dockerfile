@@ -11,7 +11,7 @@ WORKDIR /app
 COPY frontend/package.json frontend/bun.lock* ./
 
 # Install dependencies with frozen lockfile (reproducible builds)
-RUN bun install --frozen-lockfile --production=false
+RUN bun install --frozen-lockfile
 
 # Copy source code
 COPY frontend/ .

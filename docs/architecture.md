@@ -111,7 +111,7 @@ from the default, the environment or the stored setting.
 ## Code generation
 
 `make gen` runs three generators from `api/openapi.yaml` (pinned via Go tool
-directives and package-lock):
+directives and `frontend/bun.lock`):
 
 - oapi-codegen v2.9.0 (server: models, chi glue, strict-server interface;
   the contract is OpenAPI 3.1 — ADR-0012)

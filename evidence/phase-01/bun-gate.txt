@@ -1,0 +1,32 @@
+# Frontend gate under Bun 1.5.0 (local, host) — 2026-12-21T22:36:19Z
+# bun.lock respected (--frozen-lockfile); same version as oven/bun:1.5.0-alpine and CI
+
+4 packages installed [3.24s]
+install-exit:0
+$ tsc -b
+typecheck: PASS
+$ eslint .
+lint: PASS
+ ✓ src/lib/format/format.test.ts (7 tests) 11ms
+ ✓ src/hooks/shortcuts.test.ts (3 tests) 7ms
+ ✓ src/stores/ui.test.ts (4 tests) 9ms
+ ✓ src/components/charts/chart-option.smoke.test.ts (9 tests) 11ms
+ ✓ src/app/pages/styleguide.a11y.test.tsx (5 tests) 1337ms
+   ✓ styleguide accessibility (5)
+     ✓ is clean in ltr light 569ms
+ ✓ src/features/admin/governance-page.test.ts (4 tests) 6ms
+ ✓ src/features/explore/explore-shared.test.ts (3 tests) 4ms
+ Test Files  7 passed (7)
+      Tests  35 passed (35)
+test-exit:0
+  }
+error: script "build" exited with code 1
+build-exit:1
+
+# Correction 22:40 — the build-exit:1 above was a local artifact: the earlier
+# container runs (oven/bun images run as root) had written root-owned files into
+# the bind-mounted dist/; after cleaning them, the local build passes:
+#   bun run build → ✓ built in 810ms (chunk-size warning only, tracked as debt)
+# Final local gate: install/typecheck/lint/tests(35/35)/build all PASS under Bun 1.5.0.
+# The same gate passes inside oven/bun:1.5.0-alpine (isolated tmpfs node_modules),
+# and inside the production image build (lumen-web).

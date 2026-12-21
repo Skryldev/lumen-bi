@@ -30,15 +30,15 @@ backend-dev: ## Run the API natively with hot reload (air)
 	cd backend && go tool air
 
 web-dev: ## Run the Vite dev server
-	cd frontend && npm run dev
+	cd frontend && bun run dev
 
 test: ## Run all backend and frontend tests
 	cd backend && go test ./...
-	cd frontend && npm run test
+	cd frontend && bun run test
 
 lint: ## Run golangci-lint and ESLint
 	cd backend && go tool golangci-lint run
-	cd frontend && npm run lint
+	cd frontend && bun run lint
 
 fmt: ## Format backend Go code
 	cd backend && gofmt -w . && go tool golangci-lint fmt
@@ -46,7 +46,7 @@ fmt: ## Format backend Go code
 gen: ## Regenerate all generated code (oapi-codegen + sqlc + orval)
 	cd backend && go tool oapi-codegen -config oapi-codegen.yaml ../api/openapi.yaml
 	cd backend && go tool sqlc generate
-	cd frontend && npm run gen
+	cd frontend && bun run gen
 
 gen-check: ## Fail if generated code drifted from the spec (CI gate)
 	$(MAKE) gen
@@ -54,7 +54,7 @@ gen-check: ## Fail if generated code drifted from the spec (CI gate)
 
 verify: ## Full verification: build, vet, lint, tests, i18n parity, arch rules
 	cd backend && go build ./... && go vet ./... && go tool golangci-lint run && go test ./...
-	cd frontend && npm run typecheck && npm run lint && npm run test && npm run build
+	cd frontend && bun run typecheck && bun run lint && bun run test && bun run build
 	node frontend/scripts/check-i18n.mjs
 
 test-integration: ## Backend integration tests (testcontainers: real Postgres + Redis; requires Docker)
