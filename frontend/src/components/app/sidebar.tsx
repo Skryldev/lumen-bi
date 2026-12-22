@@ -1,4 +1,4 @@
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { PanelLeftClose, PanelLeftOpen, History } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router-dom'
 import {
@@ -33,6 +33,7 @@ const mainNav: NavItem[] = [
   { to: '/dashboards', labelKey: 'nav.dashboards', icon: LayoutDashboard },
   { to: '/charts', labelKey: 'nav.charts', icon: BarChart3 },
   { to: '/explore', labelKey: 'nav.explore', icon: PenTool },
+  { to: '/history', labelKey: 'nav.history', icon: History },
 ]
 
 const dataNav: NavItem[] = [

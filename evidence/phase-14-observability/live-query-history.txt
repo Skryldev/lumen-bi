@@ -1,0 +1,5 @@
+# Live query history — verify stack, 2026-12-22T21:03:59Z
+# After: one admin query/run on the persisted smoke data source
+
+{"items":[{"cached":false,"created_at":"2026-12-22T21:03:58.949673Z","data_source_id":"01a29d52-0b82-7140-8624-b97ebdc1d423","data_source_name":"Smoke Demo","duration_ms":824,"id":"084326b1-3d02-4aae-b991-6cc69339da05","model_name":"orders","rows":6,"spec_hash":"fba00090a32a7f5a2228b251edbbbbf9","status":"ok","user_email":"verify@lumen.local","user_id":"01a29aca-13b5-74c2-8f60-31b425f56e21"}],"page":1,"page_size":50,"total":1}
+

@@ -1,0 +1,24 @@
+ok  	github.com/lumenbi/backend/internal/adapters/crypto	(cached)
+ok  	github.com/lumenbi/backend/internal/adapters/http	249.384s
+ok  	github.com/lumenbi/backend/internal/adapters/pgdriver	(cached)
+?   	github.com/lumenbi/backend/internal/adapters/postgres	[no test files]
+?   	github.com/lumenbi/backend/internal/adapters/redis	[no test files]
+ok  	github.com/lumenbi/backend/internal/adapters/telemetry	(cached)
+?   	github.com/lumenbi/backend/internal/app	[no test files]
+ok  	github.com/lumenbi/backend/internal/arch	0.010s
+ok  	github.com/lumenbi/backend/internal/config	(cached)
+?   	github.com/lumenbi/backend/internal/domain/audit	[no test files]
+?   	github.com/lumenbi/backend/internal/domain/auth	[no test files]
+ok  	github.com/lumenbi/backend/internal/domain/authz	(cached)
+?   	github.com/lumenbi/backend/internal/domain/charts	[no test files]
+?   	github.com/lumenbi/backend/internal/domain/dashboard	[no test files]
+ok  	github.com/lumenbi/backend/internal/domain/datasource	(cached)
+ok  	github.com/lumenbi/backend/internal/domain/governance	(cached)
+ok  	github.com/lumenbi/backend/internal/domain/lineage	(cached)
+ok  	github.com/lumenbi/backend/internal/domain/metrics	(cached)
+ok  	github.com/lumenbi/backend/internal/domain/querying	(cached)
+ok  	github.com/lumenbi/backend/internal/domain/semantic	(cached)
+ok  	github.com/lumenbi/backend/internal/domain/settings	(cached)
+?   	github.com/lumenbi/backend/internal/domain/sharing	[no test files]
+?   	github.com/lumenbi/backend/internal/domain/user	[no test files]
+?   	github.com/lumenbi/backend/internal/ports	[no test files]

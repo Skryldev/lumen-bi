@@ -108,7 +108,7 @@ Evidence roots: `evidence/step-a-adrs/` (Step A), `evidence/phase-07/` …
 | QRY-18 | Query concurrency limits | NOT_IMPLEMENTED | — | Per-user and global semaphore | — |
 | QRY-19 | Query diagnostics | COMPLETE_AND_VERIFIED | Typed `PlanError` with structured details on every endpoint; plan diagnostics in explain | — | Phase 7 `integration-planner.txt` (`typed_errors`, `validate_reports_the_code`, `two_hops_is_the_original_defect`) |
 | QRY-20 | Explain support | COMPLETE_AND_VERIFIED | `POST /api/query/explain`; `pgdriver.Explain` (`EXPLAIN (FORMAT JSON)`, never executed) | — | Phase 7 `integration-planner.txt` (the estimate lists the nodes and touches exactly three tables; it needs the capability), `live-stack.txt` |
-| QRY-21 | Query history | NOT_IMPLEMENTED | — | Table, API, UI | — |
+| QRY-21 | Query history | COMPLETE_AND_VERIFIED | `query_history` (migration 00011), `adapters/postgres/queryhistory.go`, `app/queryhistory.go`, `GET /query-history` + `/history` screen | Retention policy (bulk, not per-record) | `evidence/phase-14-observability/step-o3-query-history.md` (integration: own-rows scoping, admin all/scope, 401/403, status filter, rejected runs recorded, cache_hit recorded) |
 | QRY-22 | Result processing | IMPLEMENTED_NOT_VERIFIED | `executor` | Typed decoding tests | — |
 | QRY-23 | Caching | PARTIALLY_IMPLEMENTED | `redis/cache.go` | See PRF | — |
 | QRY-24 | Audit of every execution | COMPLETE_AND_VERIFIED | `app.auditQuery` | — | integration suite; Phase 7 `integration-planner.txt` (rejected queries and share-link executions are audited) |

@@ -299,6 +299,7 @@ func newStackWith(t *testing.T, ipLimit int, env settings.Workspace) *testStack 
 		Governance:  repos.Governance,
 		Lineage:     repos.Lineage,
 		Metrics:     repos.Metrics,
+		History:     repos.History,
 		EnvSettings: env,
 		Driver:      pgdriver.NewWithPolicy(datasource.NetworkPolicy{AllowPrivateRanges: true, AllowLoopback: true, AllowedPorts: []int{5432, mustAtoi(t, pgPort)}}),
 		Executor:    pgdriver.NewWithPolicy(datasource.NetworkPolicy{AllowPrivateRanges: true, AllowLoopback: true, AllowedPorts: []int{5432, mustAtoi(t, pgPort)}}),

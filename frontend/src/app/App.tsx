@@ -21,6 +21,7 @@ const Login = lazy(() => import('@/features/auth/login'))
 const SetupWizard = lazy(() => import('@/features/auth/setup-wizard'))
 const UsersPage = lazy(() => import('@/features/admin/users-page'))
 const AuditPage = lazy(() => import('@/features/admin/audit-page'))
+const QueryHistoryPage = lazy(() => import('@/features/history/query-history-page'))
 const GovernancePage = lazy(() => import('@/features/admin/governance-page'))
 const DataSourcesPage = lazy(() => import('@/features/admin/data-sources-page'))
 const SemanticStudioPage = lazy(() => import('@/features/admin/semantic-studio'))
@@ -67,6 +68,7 @@ function AppRoutes() {
             <Route path="dashboards/:id" element={<DashboardView />} />
             <Route path="charts" element={<ChartsLibraryPage />} />
             <Route path="explore" element={<ExplorePage />} />
+            <Route path="history" element={<QueryHistoryPage />} />
             <Route path="data-sources" element={<DataSourcesPage />} />
             <Route path="semantic-models" element={<SemanticStudioPage />} />
             <Route path="lineage" element={<LineagePage />} />

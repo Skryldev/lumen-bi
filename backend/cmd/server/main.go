@@ -215,6 +215,7 @@ func buildServices(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, 
 
 	repos := postgres.NewRepositories(pool)
 
+	repos.History = postgres.NewQueryHistoryRepo(pool)
 	repos.DataSource = postgres.NewDataSourceRepo(pool)
 	repos.Semantic = postgres.NewSemanticRepo(pool)
 	repos.Charts = postgres.NewChartRepo(pool)
@@ -240,6 +241,7 @@ func buildServices(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, 
 		Governance:  repos.Governance,
 		Lineage:     repos.Lineage,
 		Metrics:     repos.Metrics,
+		History:     repos.History,
 		EnvSettings: cfg.Workspace,
 		Driver:      driver,
 		Executor:    driver,

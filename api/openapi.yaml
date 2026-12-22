@@ -1343,6 +1343,45 @@ paths:
         '403':
           $ref: '#/components/responses/Error403'
 
+  /query-history:
+    get:
+      operationId: listQueryHistory
+      summary: Query execution history of the caller (admins may read everyone's).
+      description: >-
+        One structured row per execution outcome, newest first. Rows carry
+        display metadata (data source, model, duration, row count, cache
+        flag, outcome class, spec hash) — never filter values or
+        credentials. Non-admin callers are always scoped to their own rows;
+        only administrators may pass user_id to read another user's history
+        or omit it for everyone.
+      tags: [Query]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [ok, cache_hit, rejected, error]
+          description: Outcome class; "rejected" matches every rejected:<code>.
+        - name: user_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+          description: Scope to one user. Administrators only; a non-admin passing another user's id is refused.
+      responses:
+        '200':
+          description: History page.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryHistoryPage'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+
   /admin/metrics:
     get:
       operationId: getAdminMetrics
@@ -2161,6 +2200,61 @@ components:
         at:
           type: string
           format: date-time
+
+    QueryHistoryItem:
+      type: object
+      required: [id, user_email, data_source_id, data_source_name, model_name,
+                 spec_hash, status, duration_ms, rows, cached, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Null when the account was deleted after the run.
+        user_email:
+          type: string
+        data_source_id:
+          type: string
+          format: uuid
+        data_source_name:
+          type: string
+        model_name:
+          type: string
+        spec_hash:
+          type: string
+          description: Hash of the canonical spec; never the spec's values.
+        status:
+          type: string
+          description: ok | cache_hit | rejected:<plan-code> | error.
+        duration_ms:
+          type: integer
+        rows:
+          type: integer
+        cached:
+          type: boolean
+        policy_version:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    QueryHistoryPage:
+      type: object
+      required: [items, page, page_size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueryHistoryItem'
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
 
     AuditEventList:
       type: object

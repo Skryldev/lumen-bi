@@ -33,6 +33,7 @@ type Repos struct {
 	Governance *GovernanceRepo
 	Lineage    *LineageRepo
 	Metrics    *MetricRepo
+	History    *QueryHistoryRepo
 }
 
 // NewRepositories wires all repositories over one DBTX.
@@ -51,6 +52,7 @@ func NewRepositories(db DBTX) *Repos {
 		Governance: NewGovernanceRepo(db),
 		Lineage:    NewLineageRepo(db),
 		Metrics:    NewMetricRepo(db),
+		History:    NewQueryHistoryRepo(db),
 	}
 }
 

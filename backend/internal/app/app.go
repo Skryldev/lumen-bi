@@ -30,6 +30,7 @@ type Services struct {
 	Governance  *GovernanceService
 	Lineage     *LineageService
 	Metrics     *MetricService
+	History     *QueryHistoryService
 }
 
 // Deps is the full set of ports the services need.
@@ -53,6 +54,7 @@ type Deps struct {
 	CacheTTL   time.Duration
 	// Telemetry instruments queries; nil means not instrumented.
 	Telemetry ports.Telemetry
+	History   ports.QueryHistoryRepo
 	Hasher    ports.PasswordHasher
 	Issuer    ports.TokenIssuer
 	Generator ports.TokenGenerator
@@ -109,6 +111,15 @@ func New(d Deps) *Services {
 	settingsSvc := NewSettingsService(d.Settings, d.EnvSettings, d.Clock, logger, auditSvc)
 	querySvc := NewQueryService(semSvc, settingsSvc, d.DataSource, d.Secrets, d.Executor, d.Cache, d.Clock, logger, auditSvc, d.CacheTTL)
 	querySvc.WithTelemetry(d.Telemetry)
+	querySvc.WithHistory(d.History)
+	// History rows carry the caller's email; the access token does not.
+	querySvc.WithUserEmailResolver(func(ctx context.Context, userID string) (string, error) {
+		u, err := usersSvc.GetUser(ctx, userID)
+		if err != nil {
+			return "", err
+		}
+		return u.Email, nil
+	})
 	// A public share link runs its queries as the dashboard's owner.
 	querySvc.WithRoleResolver(func(ctx context.Context, userID string) (authz.Role, error) {
 		u, err := usersSvc.GetUser(ctx, userID)
@@ -120,6 +131,7 @@ func New(d Deps) *Services {
 	querySvc.WithSecurityResolver(govSvc.Resolve)
 	// A publish reports the policies the new version leaves inapplicable.
 	semSvc.WithPolicyCheck(govSvc.CheckLayer)
+	historySvc := NewQueryHistoryService(d.History, logger)
 	chartSvc := NewChartService(d.Charts, querySvc.Plan, logger, auditSvc, d.Clock)
 	dashSvc := NewDashboardService(d.Dashboards, logger, auditSvc, d.Clock)
 	shareSvc := NewShareService(d.Shares, d.Dashboards, d.Hasher.(ports.TokenGenerator), logger, auditSvc, d.Clock, d.Limiter)
@@ -161,7 +173,7 @@ func New(d Deps) *Services {
 			},
 		)
 	}
-	return &Services{Auth: authSvc, Users: usersSvc, Audit: auditSvc, DataSources: dsSvc, Semantic: semSvc, Query: querySvc, Settings: settingsSvc, Charts: chartSvc, Dashboards: dashSvc, Shares: shareSvc, Governance: govSvc, Lineage: lineageSvc, Metrics: metricSvc}
+	return &Services{Auth: authSvc, Users: usersSvc, Audit: auditSvc, DataSources: dsSvc, Semantic: semSvc, Query: querySvc, Settings: settingsSvc, Charts: chartSvc, Dashboards: dashSvc, Shares: shareSvc, Governance: govSvc, Lineage: lineageSvc, Metrics: metricSvc, History: historySvc}
 }
 
 // RequestMeta carries transport-derived request context for auditing.

@@ -71,6 +71,144 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+export type getAdminMetricsResponse200 = {
+  data: string
+  status: 200
+}
+
+export type getAdminMetricsResponse401 = {
+  data: Error401Response
+  status: 401
+}
+
+export type getAdminMetricsResponse403 = {
+  data: Error403Response
+  status: 403
+}
+
+export type getAdminMetricsResponseSuccess = (getAdminMetricsResponse200) & {
+  headers: Headers;
+};
+export type getAdminMetricsResponseError = (getAdminMetricsResponse401 | getAdminMetricsResponse403) & {
+  headers: Headers;
+};
+
+export type getAdminMetricsResponse = (getAdminMetricsResponseSuccess | getAdminMetricsResponseError)
+
+export const getGetAdminMetricsUrl = () => {
+
+
+
+
+  return `/api/admin/metrics`
+}
+
+/**
+ * In-process counters and distributions: HTTP request rate/errors/ latency, query executions by outcome, query durations, cache hits, authentication failures. Scrapable by Prometheus; no external monitoring service is required.
+ * @summary Internal metrics in the Prometheus text exposition format (admin).
+ */
+export const getAdminMetrics = async ( options?: Parameters<typeof apiFetch>[1]): Promise<getAdminMetricsResponse> => {
+
+  return apiFetch<getAdminMetricsResponse>(getGetAdminMetricsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminMetricsQueryKey = () => {
+    const queryKey = [
+    `/api/admin/metrics`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAdminMetrics>>, Error401Response | Error403Response>;
+    }
+
+
+export const getGetAdminMetricsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminMetrics>>, TError = Error401Response | Error403Response>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminMetrics>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminMetricsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminMetrics>>> = ({ signal }) => getAdminMetrics({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminMetrics>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminMetrics>>, TError> }
+}
+
+export type GetAdminMetricsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminMetrics>>>
+export type GetAdminMetricsQueryError = Error401Response | Error403Response
+
+
+/**
+ * In-process counters and distributions: HTTP request rate/errors/ latency, query executions by outcome, query durations, cache hits, authentication failures. Scrapable by Prometheus; no external monitoring service is required.
+ * @summary Internal metrics in the Prometheus text exposition format (admin).
+ */
+export function useGetAdminMetrics<TData = Awaited<ReturnType<typeof getAdminMetrics>>, TError = Error401Response | Error403Response>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminMetrics>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminMetrics>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminMetrics>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminMetrics>>, TError> }
+/**
+ * In-process counters and distributions: HTTP request rate/errors/ latency, query executions by outcome, query durations, cache hits, authentication failures. Scrapable by Prometheus; no external monitoring service is required.
+ * @summary Internal metrics in the Prometheus text exposition format (admin).
+ */
+export function useGetAdminMetrics<TData = Awaited<ReturnType<typeof getAdminMetrics>>, TError = Error401Response | Error403Response>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminMetrics>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminMetrics>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminMetrics>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminMetrics>>, TError> }
+/**
+ * In-process counters and distributions: HTTP request rate/errors/ latency, query executions by outcome, query durations, cache hits, authentication failures. Scrapable by Prometheus; no external monitoring service is required.
+ * @summary Internal metrics in the Prometheus text exposition format (admin).
+ */
+export function useGetAdminMetrics<TData = Awaited<ReturnType<typeof getAdminMetrics>>, TError = Error401Response | Error403Response>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminMetrics>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminMetrics>>, TError> }
+/**
+ * In-process counters and distributions: HTTP request rate/errors/ latency, query executions by outcome, query durations, cache hits, authentication failures. Scrapable by Prometheus; no external monitoring service is required.
+ * @summary Internal metrics in the Prometheus text exposition format (admin).
+ */
+export function useGetAdminMetrics<TData = Awaited<ReturnType<typeof getAdminMetrics>>, TError = Error401Response | Error403Response>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminMetrics>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminMetrics>>, TError> } {
+
+  const queryOptions = getGetAdminMetricsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminMetrics>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 export type getAdminSettingsResponse200 = {
   data: AdminSettings
   status: 200

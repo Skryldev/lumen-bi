@@ -53,8 +53,12 @@ type QueryService struct {
 
 	security  SecurityResolver
 	telemetry ports.Telemetry
-	metrics   MetricsLoader
-	roles     RoleResolver
+	history   ports.QueryHistoryRepo
+	// userEmailOf resolves an account's email for history rows; the JWT
+	// claims carry only the subject and the role.
+	userEmailOf func(ctx context.Context, userID string) (string, error)
+	metrics     MetricsLoader
+	roles       RoleResolver
 }
 
 // NewQueryService wires the service. cache and settings may be nil (no
@@ -81,6 +85,20 @@ func NewQueryService(semantic *SemanticService, settings *SettingsService, dsRep
 // WithSecurityResolver installs the governance policy resolver.
 func (s *QueryService) WithSecurityResolver(r SecurityResolver) *QueryService {
 	s.security = r
+	return s
+}
+
+// WithHistory wires the structured query-history store; nil disables the
+// history write (tests without a metadata DB).
+func (s *QueryService) WithHistory(r ports.QueryHistoryRepo) *QueryService {
+	s.history = r
+	return s
+}
+
+// WithUserEmailResolver installs the lookup that gives a history row its
+// user email (the access token does not carry it).
+func (s *QueryService) WithUserEmailResolver(r func(ctx context.Context, userID string) (string, error)) *QueryService {
+	s.userEmailOf = r
 	return s
 }
 
@@ -327,7 +345,9 @@ func metricStatusClass(status string) string {
 	case status == "ok" || status == "cache_hit":
 		return status
 	case strings.HasPrefix(status, "rejected:"):
-		return status // "rejected:" + a querying plan code: closed set
+		// The audit text is "rejected: <code>"; the bounded label form is
+		// canonical, without the space.
+		return "rejected:" + strings.TrimSpace(strings.TrimPrefix(status, "rejected:"))
 	default:
 		return "error"
 	}
@@ -556,6 +576,43 @@ func (s *QueryService) auditQuery(ctx context.Context, actor user.SafeUser, data
 		Metadata: metadata,
 		IP:       meta.IP, UserAgent: meta.UserAgent, At: s.clock.Now(),
 	})
+	s.recordHistory(ctx, actor, dataSourceID, spec, durationMS, rows, cached, status, metadata["spec_hash"].(string))
+}
+
+// recordHistory writes the structured history row (V2 §10.9). Best-effort
+// like the audit write: a history failure is logged, never surfaced to the
+// query. The row carries display metadata only — the spec hash, never
+// filter values or credentials.
+func (s *QueryService) recordHistory(ctx context.Context, actor user.SafeUser, dataSourceID string, spec querying.Spec, durationMS int64, rows int, cached bool, status, specHash string) {
+	if s.history == nil {
+		return
+	}
+	name := dataSourceID
+	if ds, _, err := s.dsRepo.GetByID(ctx, dataSourceID); err == nil {
+		name = ds.Name
+	}
+	email := actor.Email
+	if email == "" && s.userEmailOf != nil {
+		if resolved, err := s.userEmailOf(ctx, actor.ID); err == nil {
+			email = resolved
+		}
+	}
+	entry := ports.QueryHistoryEntry{
+		UserID:         actor.ID,
+		UserEmail:      email,
+		DataSourceID:   dataSourceID,
+		DataSourceName: name,
+		ModelName:      spec.Model,
+		SpecHash:       specHash,
+		Status:         metricStatusClass(status),
+		DurationMS:     durationMS,
+		Rows:           rows,
+		Cached:         cached,
+		CreatedAt:      s.clock.Now(),
+	}
+	if err := s.history.Insert(ctx, entry); err != nil {
+		s.logger.Error("query history write failed", "err", err, "model", spec.Model)
+	}
 }
 
 // dimensionLabelsOf and measureLabelsOf split a plan's outputs: the

@@ -25,8 +25,10 @@ import type {
   Error400Response,
   Error401Response,
   Error403Response,
+  ListQueryHistoryParams,
   QueryExplainRequest,
   QueryExplainResponse,
+  QueryHistoryPage,
   QueryRunRequest,
   QueryRunResponse,
   SpecValidation
@@ -476,6 +478,151 @@ export function useExplainQuery<TData = Awaited<ReturnType<typeof explainQuery>>
   const queryOptions = getExplainQueryQueryOptions(queryExplainRequest,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof explainQuery>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type listQueryHistoryResponse200 = {
+  data: QueryHistoryPage
+  status: 200
+}
+
+export type listQueryHistoryResponse401 = {
+  data: Error401Response
+  status: 401
+}
+
+export type listQueryHistoryResponse403 = {
+  data: Error403Response
+  status: 403
+}
+
+export type listQueryHistoryResponseSuccess = (listQueryHistoryResponse200) & {
+  headers: Headers;
+};
+export type listQueryHistoryResponseError = (listQueryHistoryResponse401 | listQueryHistoryResponse403) & {
+  headers: Headers;
+};
+
+export type listQueryHistoryResponse = (listQueryHistoryResponseSuccess | listQueryHistoryResponseError)
+
+export const getListQueryHistoryUrl = (params?: ListQueryHistoryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/query-history?${stringifiedParams}` : `/api/query-history`
+}
+
+/**
+ * One structured row per execution outcome, newest first. Rows carry display metadata (data source, model, duration, row count, cache flag, outcome class, spec hash) — never filter values or credentials. Non-admin callers are always scoped to their own rows; only administrators may pass user_id to read another user's history or omit it for everyone.
+ * @summary Query execution history of the caller (admins may read everyone's).
+ */
+export const listQueryHistory = async (params?: ListQueryHistoryParams, options?: Parameters<typeof apiFetch>[1]): Promise<listQueryHistoryResponse> => {
+
+  return apiFetch<listQueryHistoryResponse>(getListQueryHistoryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListQueryHistoryQueryKey = (params?: ListQueryHistoryParams,) => {
+    const queryKey = [
+    `/api/query-history`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listQueryHistory>>, Error401Response | Error403Response>;
+    }
+
+
+export const getListQueryHistoryQueryOptions = <TData = Awaited<ReturnType<typeof listQueryHistory>>, TError = Error401Response | Error403Response>(params?: ListQueryHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listQueryHistory>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListQueryHistoryQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listQueryHistory>>> = ({ signal }) => listQueryHistory(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listQueryHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listQueryHistory>>, TError> }
+}
+
+export type ListQueryHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof listQueryHistory>>>
+export type ListQueryHistoryQueryError = Error401Response | Error403Response
+
+
+/**
+ * One structured row per execution outcome, newest first. Rows carry display metadata (data source, model, duration, row count, cache flag, outcome class, spec hash) — never filter values or credentials. Non-admin callers are always scoped to their own rows; only administrators may pass user_id to read another user's history or omit it for everyone.
+ * @summary Query execution history of the caller (admins may read everyone's).
+ */
+export function useListQueryHistory<TData = Awaited<ReturnType<typeof listQueryHistory>>, TError = Error401Response | Error403Response>(
+ params: undefined |  ListQueryHistoryParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listQueryHistory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listQueryHistory>>,
+          TError,
+          Awaited<ReturnType<typeof listQueryHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listQueryHistory>>, TError> }
+/**
+ * One structured row per execution outcome, newest first. Rows carry display metadata (data source, model, duration, row count, cache flag, outcome class, spec hash) — never filter values or credentials. Non-admin callers are always scoped to their own rows; only administrators may pass user_id to read another user's history or omit it for everyone.
+ * @summary Query execution history of the caller (admins may read everyone's).
+ */
+export function useListQueryHistory<TData = Awaited<ReturnType<typeof listQueryHistory>>, TError = Error401Response | Error403Response>(
+ params?: ListQueryHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listQueryHistory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listQueryHistory>>,
+          TError,
+          Awaited<ReturnType<typeof listQueryHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listQueryHistory>>, TError> }
+/**
+ * One structured row per execution outcome, newest first. Rows carry display metadata (data source, model, duration, row count, cache flag, outcome class, spec hash) — never filter values or credentials. Non-admin callers are always scoped to their own rows; only administrators may pass user_id to read another user's history or omit it for everyone.
+ * @summary Query execution history of the caller (admins may read everyone's).
+ */
+export function useListQueryHistory<TData = Awaited<ReturnType<typeof listQueryHistory>>, TError = Error401Response | Error403Response>(
+ params?: ListQueryHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listQueryHistory>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listQueryHistory>>, TError> }
+/**
+ * One structured row per execution outcome, newest first. Rows carry display metadata (data source, model, duration, row count, cache flag, outcome class, spec hash) — never filter values or credentials. Non-admin callers are always scoped to their own rows; only administrators may pass user_id to read another user's history or omit it for everyone.
+ * @summary Query execution history of the caller (admins may read everyone's).
+ */
+export function useListQueryHistory<TData = Awaited<ReturnType<typeof listQueryHistory>>, TError = Error401Response | Error403Response>(
+ params?: ListQueryHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listQueryHistory>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listQueryHistory>>, TError> } {
+
+  const queryOptions = getListQueryHistoryQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listQueryHistory>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
