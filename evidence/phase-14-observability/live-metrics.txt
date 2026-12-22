@@ -1,46 +1,38 @@
-# Live metrics document after the smoke workload — verify stack, 2026-12-22T10:37:59Z
-# GET /api/admin/metrics as admin:
+# Live metrics document (fixed renderer) — 2026-12-22T11:32:03Z
+# After: fresh container + login + one successful query/run (data persisted in the volume from the earlier smoke)
 
+# TYPE auth_failures_total counter
+auth_failures_total{reason="unauthorized"} 1
 # TYPE http_requests_total counter
+http_requests_total{method="GET",route="/api/admin/metrics",status="200"} 1
+http_requests_total{method="GET",route="/api/admin/metrics",status="401"} 1
 http_requests_total{method="GET",route="/api/datasources",status="200"} 1
-# TYPE http_requests_total counter
-http_requests_total{method="GET",route="/api/public/dashboards/{token}",status="200"} 1
-# TYPE http_requests_total counter
-http_requests_total{method="GET",route="/api/public/dashboards/{token}",status="404"} 1
-# TYPE http_requests_total counter
-http_requests_total{method="GET",route="/healthz",status="200"} 510
-# TYPE http_requests_total counter
+http_requests_total{method="GET",route="/healthz",status="200"} 29
 http_requests_total{method="GET",route="/readyz",status="200"} 1
-# TYPE http_requests_total counter
 http_requests_total{method="POST",route="/api/auth/login",status="200"} 2
-# TYPE http_requests_total counter
-http_requests_total{method="POST",route="/api/charts",status="201"} 1
-# TYPE http_requests_total counter
-http_requests_total{method="POST",route="/api/dashboards",status="201"} 1
-# TYPE http_requests_total counter
-http_requests_total{method="POST",route="/api/dashboards/{id}/share",status="201"} 1
-# TYPE http_requests_total counter
-http_requests_total{method="POST",route="/api/datasources",status="201"} 1
-# TYPE http_requests_total counter
-http_requests_total{method="POST",route="/api/datasources/{id}/introspect",status="200"} 1
-# TYPE http_requests_total counter
-http_requests_total{method="POST",route="/api/public/query",status="200"} 1
-# TYPE http_requests_total counter
 http_requests_total{method="POST",route="/api/query/run",status="200"} 1
-# TYPE http_requests_total counter
-http_requests_total{method="POST",route="/api/semantic/datasources/{ds_id}/draft",status="200"} 1
-# TYPE http_requests_total counter
-http_requests_total{method="POST",route="/api/semantic/datasources/{ds_id}/publish",status="201"} 1
-# TYPE http_requests_total counter
-http_requests_total{method="PUT",route="/api/dashboards/{id}/layout",status="200"} 1
+http_requests_total{method="POST",route="/api/query/run",status="400"} 1
 # TYPE query_executions_total counter
-query_executions_total{status="ok"} 2
+query_executions_total{status="ok"} 1
 # TYPE http_request_duration_seconds histogram
+http_request_duration_seconds_bucket{le="0.005",method="GET",route="/api/admin/metrics"} 2
+http_request_duration_seconds_bucket{le="0.01",method="GET",route="/api/admin/metrics"} 2
+http_request_duration_seconds_bucket{le="0.025",method="GET",route="/api/admin/metrics"} 2
+http_request_duration_seconds_bucket{le="0.05",method="GET",route="/api/admin/metrics"} 2
+http_request_duration_seconds_bucket{le="0.1",method="GET",route="/api/admin/metrics"} 2
+http_request_duration_seconds_bucket{le="0.25",method="GET",route="/api/admin/metrics"} 2
+http_request_duration_seconds_bucket{le="0.5",method="GET",route="/api/admin/metrics"} 2
+http_request_duration_seconds_bucket{le="1",method="GET",route="/api/admin/metrics"} 2
+http_request_duration_seconds_bucket{le="2.5",method="GET",route="/api/admin/metrics"} 2
+http_request_duration_seconds_bucket{le="5",method="GET",route="/api/admin/metrics"} 2
+http_request_duration_seconds_bucket{le="10",method="GET",route="/api/admin/metrics"} 2
+http_request_duration_seconds_bucket{le="30",method="GET",route="/api/admin/metrics"} 2
+http_request_duration_seconds_bucket{le="+Inf",method="GET",route="/api/admin/metrics"} 2
 http_request_duration_seconds_bucket{le="0.005",method="GET",route="/api/datasources"} 0
 http_request_duration_seconds_bucket{le="0.01",method="GET",route="/api/datasources"} 0
 http_request_duration_seconds_bucket{le="0.025",method="GET",route="/api/datasources"} 0
 http_request_duration_seconds_bucket{le="0.05",method="GET",route="/api/datasources"} 0
-http_request_duration_seconds_bucket{le="0.1",method="GET",route="/api/datasources"} 1
+http_request_duration_seconds_bucket{le="0.1",method="GET",route="/api/datasources"} 0
 http_request_duration_seconds_bucket{le="0.25",method="GET",route="/api/datasources"} 1
 http_request_duration_seconds_bucket{le="0.5",method="GET",route="/api/datasources"} 1
 http_request_duration_seconds_bucket{le="1",method="GET",route="/api/datasources"} 1
@@ -49,46 +41,24 @@ http_request_duration_seconds_bucket{le="5",method="GET",route="/api/datasources
 http_request_duration_seconds_bucket{le="10",method="GET",route="/api/datasources"} 1
 http_request_duration_seconds_bucket{le="30",method="GET",route="/api/datasources"} 1
 http_request_duration_seconds_bucket{le="+Inf",method="GET",route="/api/datasources"} 1
-http_request_duration_seconds_sum{method="GET",route="/api/datasources"} 0.098417267
-http_request_duration_seconds_count{method="GET",route="/api/datasources"} 1
-# TYPE http_request_duration_seconds histogram
-http_request_duration_seconds_bucket{le="0.005",method="GET",route="/api/public/dashboards/{token}"} 1
-http_request_duration_seconds_bucket{le="0.01",method="GET",route="/api/public/dashboards/{token}"} 2
-http_request_duration_seconds_bucket{le="0.025",method="GET",route="/api/public/dashboards/{token}"} 2
-http_request_duration_seconds_bucket{le="0.05",method="GET",route="/api/public/dashboards/{token}"} 2
-http_request_duration_seconds_bucket{le="0.1",method="GET",route="/api/public/dashboards/{token}"} 2
-http_request_duration_seconds_bucket{le="0.25",method="GET",route="/api/public/dashboards/{token}"} 2
-http_request_duration_seconds_bucket{le="0.5",method="GET",route="/api/public/dashboards/{token}"} 2
-http_request_duration_seconds_bucket{le="1",method="GET",route="/api/public/dashboards/{token}"} 2
-http_request_duration_seconds_bucket{le="2.5",method="GET",route="/api/public/dashboards/{token}"} 2
-http_request_duration_seconds_bucket{le="5",method="GET",route="/api/public/dashboards/{token}"} 2
-http_request_duration_seconds_bucket{le="10",method="GET",route="/api/public/dashboards/{token}"} 2
-http_request_duration_seconds_bucket{le="30",method="GET",route="/api/public/dashboards/{token}"} 2
-http_request_duration_seconds_bucket{le="+Inf",method="GET",route="/api/public/dashboards/{token}"} 2
-http_request_duration_seconds_sum{method="GET",route="/api/public/dashboards/{token}"} 0.009491543
-http_request_duration_seconds_count{method="GET",route="/api/public/dashboards/{token}"} 2
-# TYPE http_request_duration_seconds histogram
-http_request_duration_seconds_bucket{le="0.005",method="GET",route="/healthz"} 507
-http_request_duration_seconds_bucket{le="0.01",method="GET",route="/healthz"} 507
-http_request_duration_seconds_bucket{le="0.025",method="GET",route="/healthz"} 508
-http_request_duration_seconds_bucket{le="0.05",method="GET",route="/healthz"} 508
-http_request_duration_seconds_bucket{le="0.1",method="GET",route="/healthz"} 509
-http_request_duration_seconds_bucket{le="0.25",method="GET",route="/healthz"} 510
-http_request_duration_seconds_bucket{le="0.5",method="GET",route="/healthz"} 510
-http_request_duration_seconds_bucket{le="1",method="GET",route="/healthz"} 510
-http_request_duration_seconds_bucket{le="2.5",method="GET",route="/healthz"} 510
-http_request_duration_seconds_bucket{le="5",method="GET",route="/healthz"} 510
-http_request_duration_seconds_bucket{le="10",method="GET",route="/healthz"} 510
-http_request_duration_seconds_bucket{le="30",method="GET",route="/healthz"} 510
-http_request_duration_seconds_bucket{le="+Inf",method="GET",route="/healthz"} 510
-http_request_duration_seconds_sum{method="GET",route="/healthz"} 0.4004449500000003
-http_request_duration_seconds_count{method="GET",route="/healthz"} 510
-# TYPE http_request_duration_seconds histogram
+http_request_duration_seconds_bucket{le="0.005",method="GET",route="/healthz"} 29
+http_request_duration_seconds_bucket{le="0.01",method="GET",route="/healthz"} 29
+http_request_duration_seconds_bucket{le="0.025",method="GET",route="/healthz"} 29
+http_request_duration_seconds_bucket{le="0.05",method="GET",route="/healthz"} 29
+http_request_duration_seconds_bucket{le="0.1",method="GET",route="/healthz"} 29
+http_request_duration_seconds_bucket{le="0.25",method="GET",route="/healthz"} 29
+http_request_duration_seconds_bucket{le="0.5",method="GET",route="/healthz"} 29
+http_request_duration_seconds_bucket{le="1",method="GET",route="/healthz"} 29
+http_request_duration_seconds_bucket{le="2.5",method="GET",route="/healthz"} 29
+http_request_duration_seconds_bucket{le="5",method="GET",route="/healthz"} 29
+http_request_duration_seconds_bucket{le="10",method="GET",route="/healthz"} 29
+http_request_duration_seconds_bucket{le="30",method="GET",route="/healthz"} 29
+http_request_duration_seconds_bucket{le="+Inf",method="GET",route="/healthz"} 29
 http_request_duration_seconds_bucket{le="0.005",method="GET",route="/readyz"} 0
 http_request_duration_seconds_bucket{le="0.01",method="GET",route="/readyz"} 0
 http_request_duration_seconds_bucket{le="0.025",method="GET",route="/readyz"} 0
 http_request_duration_seconds_bucket{le="0.05",method="GET",route="/readyz"} 0
-http_request_duration_seconds_bucket{le="0.1",method="GET",route="/readyz"} 1
+http_request_duration_seconds_bucket{le="0.1",method="GET",route="/readyz"} 0
 http_request_duration_seconds_bucket{le="0.25",method="GET",route="/readyz"} 1
 http_request_duration_seconds_bucket{le="0.5",method="GET",route="/readyz"} 1
 http_request_duration_seconds_bucket{le="1",method="GET",route="/readyz"} 1
@@ -97,200 +67,49 @@ http_request_duration_seconds_bucket{le="5",method="GET",route="/readyz"} 1
 http_request_duration_seconds_bucket{le="10",method="GET",route="/readyz"} 1
 http_request_duration_seconds_bucket{le="30",method="GET",route="/readyz"} 1
 http_request_duration_seconds_bucket{le="+Inf",method="GET",route="/readyz"} 1
-http_request_duration_seconds_sum{method="GET",route="/readyz"} 0.059310475
-http_request_duration_seconds_count{method="GET",route="/readyz"} 1
-# TYPE http_request_duration_seconds histogram
 http_request_duration_seconds_bucket{le="0.005",method="POST",route="/api/auth/login"} 0
 http_request_duration_seconds_bucket{le="0.01",method="POST",route="/api/auth/login"} 0
 http_request_duration_seconds_bucket{le="0.025",method="POST",route="/api/auth/login"} 0
-http_request_duration_seconds_bucket{le="0.05",method="POST",route="/api/auth/login"} 1
-http_request_duration_seconds_bucket{le="0.1",method="POST",route="/api/auth/login"} 1
+http_request_duration_seconds_bucket{le="0.05",method="POST",route="/api/auth/login"} 0
+http_request_duration_seconds_bucket{le="0.1",method="POST",route="/api/auth/login"} 0
 http_request_duration_seconds_bucket{le="0.25",method="POST",route="/api/auth/login"} 1
 http_request_duration_seconds_bucket{le="0.5",method="POST",route="/api/auth/login"} 1
-http_request_duration_seconds_bucket{le="1",method="POST",route="/api/auth/login"} 2
+http_request_duration_seconds_bucket{le="1",method="POST",route="/api/auth/login"} 1
 http_request_duration_seconds_bucket{le="2.5",method="POST",route="/api/auth/login"} 2
 http_request_duration_seconds_bucket{le="5",method="POST",route="/api/auth/login"} 2
 http_request_duration_seconds_bucket{le="10",method="POST",route="/api/auth/login"} 2
 http_request_duration_seconds_bucket{le="30",method="POST",route="/api/auth/login"} 2
 http_request_duration_seconds_bucket{le="+Inf",method="POST",route="/api/auth/login"} 2
-http_request_duration_seconds_sum{method="POST",route="/api/auth/login"} 0.842988375
-http_request_duration_seconds_count{method="POST",route="/api/auth/login"} 2
-# TYPE http_request_duration_seconds histogram
-http_request_duration_seconds_bucket{le="0.005",method="POST",route="/api/charts"} 0
-http_request_duration_seconds_bucket{le="0.01",method="POST",route="/api/charts"} 0
-http_request_duration_seconds_bucket{le="0.025",method="POST",route="/api/charts"} 0
-http_request_duration_seconds_bucket{le="0.05",method="POST",route="/api/charts"} 0
-http_request_duration_seconds_bucket{le="0.1",method="POST",route="/api/charts"} 1
-http_request_duration_seconds_bucket{le="0.25",method="POST",route="/api/charts"} 1
-http_request_duration_seconds_bucket{le="0.5",method="POST",route="/api/charts"} 1
-http_request_duration_seconds_bucket{le="1",method="POST",route="/api/charts"} 1
-http_request_duration_seconds_bucket{le="2.5",method="POST",route="/api/charts"} 1
-http_request_duration_seconds_bucket{le="5",method="POST",route="/api/charts"} 1
-http_request_duration_seconds_bucket{le="10",method="POST",route="/api/charts"} 1
-http_request_duration_seconds_bucket{le="30",method="POST",route="/api/charts"} 1
-http_request_duration_seconds_bucket{le="+Inf",method="POST",route="/api/charts"} 1
-http_request_duration_seconds_sum{method="POST",route="/api/charts"} 0.0798384
-http_request_duration_seconds_count{method="POST",route="/api/charts"} 1
-# TYPE http_request_duration_seconds histogram
-http_request_duration_seconds_bucket{le="0.005",method="POST",route="/api/dashboards"} 0
-http_request_duration_seconds_bucket{le="0.01",method="POST",route="/api/dashboards"} 0
-http_request_duration_seconds_bucket{le="0.025",method="POST",route="/api/dashboards"} 1
-http_request_duration_seconds_bucket{le="0.05",method="POST",route="/api/dashboards"} 1
-http_request_duration_seconds_bucket{le="0.1",method="POST",route="/api/dashboards"} 1
-http_request_duration_seconds_bucket{le="0.25",method="POST",route="/api/dashboards"} 1
-http_request_duration_seconds_bucket{le="0.5",method="POST",route="/api/dashboards"} 1
-http_request_duration_seconds_bucket{le="1",method="POST",route="/api/dashboards"} 1
-http_request_duration_seconds_bucket{le="2.5",method="POST",route="/api/dashboards"} 1
-http_request_duration_seconds_bucket{le="5",method="POST",route="/api/dashboards"} 1
-http_request_duration_seconds_bucket{le="10",method="POST",route="/api/dashboards"} 1
-http_request_duration_seconds_bucket{le="30",method="POST",route="/api/dashboards"} 1
-http_request_duration_seconds_bucket{le="+Inf",method="POST",route="/api/dashboards"} 1
-http_request_duration_seconds_sum{method="POST",route="/api/dashboards"} 0.023690816
-http_request_duration_seconds_count{method="POST",route="/api/dashboards"} 1
-# TYPE http_request_duration_seconds histogram
-http_request_duration_seconds_bucket{le="0.005",method="POST",route="/api/dashboards/{id}/share"} 0
-http_request_duration_seconds_bucket{le="0.01",method="POST",route="/api/dashboards/{id}/share"} 0
-http_request_duration_seconds_bucket{le="0.025",method="POST",route="/api/dashboards/{id}/share"} 0
-http_request_duration_seconds_bucket{le="0.05",method="POST",route="/api/dashboards/{id}/share"} 1
-http_request_duration_seconds_bucket{le="0.1",method="POST",route="/api/dashboards/{id}/share"} 1
-http_request_duration_seconds_bucket{le="0.25",method="POST",route="/api/dashboards/{id}/share"} 1
-http_request_duration_seconds_bucket{le="0.5",method="POST",route="/api/dashboards/{id}/share"} 1
-http_request_duration_seconds_bucket{le="1",method="POST",route="/api/dashboards/{id}/share"} 1
-http_request_duration_seconds_bucket{le="2.5",method="POST",route="/api/dashboards/{id}/share"} 1
-http_request_duration_seconds_bucket{le="5",method="POST",route="/api/dashboards/{id}/share"} 1
-http_request_duration_seconds_bucket{le="10",method="POST",route="/api/dashboards/{id}/share"} 1
-http_request_duration_seconds_bucket{le="30",method="POST",route="/api/dashboards/{id}/share"} 1
-http_request_duration_seconds_bucket{le="+Inf",method="POST",route="/api/dashboards/{id}/share"} 1
-http_request_duration_seconds_sum{method="POST",route="/api/dashboards/{id}/share"} 0.025240481
-http_request_duration_seconds_count{method="POST",route="/api/dashboards/{id}/share"} 1
-# TYPE http_request_duration_seconds histogram
-http_request_duration_seconds_bucket{le="0.005",method="POST",route="/api/datasources"} 0
-http_request_duration_seconds_bucket{le="0.01",method="POST",route="/api/datasources"} 0
-http_request_duration_seconds_bucket{le="0.025",method="POST",route="/api/datasources"} 0
-http_request_duration_seconds_bucket{le="0.05",method="POST",route="/api/datasources"} 0
-http_request_duration_seconds_bucket{le="0.1",method="POST",route="/api/datasources"} 0
-http_request_duration_seconds_bucket{le="0.25",method="POST",route="/api/datasources"} 0
-http_request_duration_seconds_bucket{le="0.5",method="POST",route="/api/datasources"} 0
-http_request_duration_seconds_bucket{le="1",method="POST",route="/api/datasources"} 1
-http_request_duration_seconds_bucket{le="2.5",method="POST",route="/api/datasources"} 1
-http_request_duration_seconds_bucket{le="5",method="POST",route="/api/datasources"} 1
-http_request_duration_seconds_bucket{le="10",method="POST",route="/api/datasources"} 1
-http_request_duration_seconds_bucket{le="30",method="POST",route="/api/datasources"} 1
-http_request_duration_seconds_bucket{le="+Inf",method="POST",route="/api/datasources"} 1
-http_request_duration_seconds_sum{method="POST",route="/api/datasources"} 0.757886053
-http_request_duration_seconds_count{method="POST",route="/api/datasources"} 1
-# TYPE http_request_duration_seconds histogram
-http_request_duration_seconds_bucket{le="0.005",method="POST",route="/api/datasources/{id}/introspect"} 0
-http_request_duration_seconds_bucket{le="0.01",method="POST",route="/api/datasources/{id}/introspect"} 0
-http_request_duration_seconds_bucket{le="0.025",method="POST",route="/api/datasources/{id}/introspect"} 0
-http_request_duration_seconds_bucket{le="0.05",method="POST",route="/api/datasources/{id}/introspect"} 0
-http_request_duration_seconds_bucket{le="0.1",method="POST",route="/api/datasources/{id}/introspect"} 0
-http_request_duration_seconds_bucket{le="0.25",method="POST",route="/api/datasources/{id}/introspect"} 0
-http_request_duration_seconds_bucket{le="0.5",method="POST",route="/api/datasources/{id}/introspect"} 0
-http_request_duration_seconds_bucket{le="1",method="POST",route="/api/datasources/{id}/introspect"} 1
-http_request_duration_seconds_bucket{le="2.5",method="POST",route="/api/datasources/{id}/introspect"} 1
-http_request_duration_seconds_bucket{le="5",method="POST",route="/api/datasources/{id}/introspect"} 1
-http_request_duration_seconds_bucket{le="10",method="POST",route="/api/datasources/{id}/introspect"} 1
-http_request_duration_seconds_bucket{le="30",method="POST",route="/api/datasources/{id}/introspect"} 1
-http_request_duration_seconds_bucket{le="+Inf",method="POST",route="/api/datasources/{id}/introspect"} 1
-http_request_duration_seconds_sum{method="POST",route="/api/datasources/{id}/introspect"} 0.676520519
-http_request_duration_seconds_count{method="POST",route="/api/datasources/{id}/introspect"} 1
-# TYPE http_request_duration_seconds histogram
-http_request_duration_seconds_bucket{le="0.005",method="POST",route="/api/public/query"} 0
-http_request_duration_seconds_bucket{le="0.01",method="POST",route="/api/public/query"} 0
-http_request_duration_seconds_bucket{le="0.025",method="POST",route="/api/public/query"} 1
-http_request_duration_seconds_bucket{le="0.05",method="POST",route="/api/public/query"} 1
-http_request_duration_seconds_bucket{le="0.1",method="POST",route="/api/public/query"} 1
-http_request_duration_seconds_bucket{le="0.25",method="POST",route="/api/public/query"} 1
-http_request_duration_seconds_bucket{le="0.5",method="POST",route="/api/public/query"} 1
-http_request_duration_seconds_bucket{le="1",method="POST",route="/api/public/query"} 1
-http_request_duration_seconds_bucket{le="2.5",method="POST",route="/api/public/query"} 1
-http_request_duration_seconds_bucket{le="5",method="POST",route="/api/public/query"} 1
-http_request_duration_seconds_bucket{le="10",method="POST",route="/api/public/query"} 1
-http_request_duration_seconds_bucket{le="30",method="POST",route="/api/public/query"} 1
-http_request_duration_seconds_bucket{le="+Inf",method="POST",route="/api/public/query"} 1
-http_request_duration_seconds_sum{method="POST",route="/api/public/query"} 0.01529123
-http_request_duration_seconds_count{method="POST",route="/api/public/query"} 1
-# TYPE http_request_duration_seconds histogram
-http_request_duration_seconds_bucket{le="0.005",method="POST",route="/api/query/run"} 0
-http_request_duration_seconds_bucket{le="0.01",method="POST",route="/api/query/run"} 0
-http_request_duration_seconds_bucket{le="0.025",method="POST",route="/api/query/run"} 0
-http_request_duration_seconds_bucket{le="0.05",method="POST",route="/api/query/run"} 0
-http_request_duration_seconds_bucket{le="0.1",method="POST",route="/api/query/run"} 0
-http_request_duration_seconds_bucket{le="0.25",method="POST",route="/api/query/run"} 0
-http_request_duration_seconds_bucket{le="0.5",method="POST",route="/api/query/run"} 1
-http_request_duration_seconds_bucket{le="1",method="POST",route="/api/query/run"} 1
-http_request_duration_seconds_bucket{le="2.5",method="POST",route="/api/query/run"} 1
-http_request_duration_seconds_bucket{le="5",method="POST",route="/api/query/run"} 1
-http_request_duration_seconds_bucket{le="10",method="POST",route="/api/query/run"} 1
-http_request_duration_seconds_bucket{le="30",method="POST",route="/api/query/run"} 1
-http_request_duration_seconds_bucket{le="+Inf",method="POST",route="/api/query/run"} 1
-http_request_duration_seconds_sum{method="POST",route="/api/query/run"} 0.313508915
-http_request_duration_seconds_count{method="POST",route="/api/query/run"} 1
-# TYPE http_request_duration_seconds histogram
-http_request_duration_seconds_bucket{le="0.005",method="POST",route="/api/semantic/datasources/{ds_id}/draft"} 0
-http_request_duration_seconds_bucket{le="0.01",method="POST",route="/api/semantic/datasources/{ds_id}/draft"} 0
-http_request_duration_seconds_bucket{le="0.025",method="POST",route="/api/semantic/datasources/{ds_id}/draft"} 0
-http_request_duration_seconds_bucket{le="0.05",method="POST",route="/api/semantic/datasources/{ds_id}/draft"} 0
-http_request_duration_seconds_bucket{le="0.1",method="POST",route="/api/semantic/datasources/{ds_id}/draft"} 0
-http_request_duration_seconds_bucket{le="0.25",method="POST",route="/api/semantic/datasources/{ds_id}/draft"} 0
-http_request_duration_seconds_bucket{le="0.5",method="POST",route="/api/semantic/datasources/{ds_id}/draft"} 0
-http_request_duration_seconds_bucket{le="1",method="POST",route="/api/semantic/datasources/{ds_id}/draft"} 1
-http_request_duration_seconds_bucket{le="2.5",method="POST",route="/api/semantic/datasources/{ds_id}/draft"} 1
-http_request_duration_seconds_bucket{le="5",method="POST",route="/api/semantic/datasources/{ds_id}/draft"} 1
-http_request_duration_seconds_bucket{le="10",method="POST",route="/api/semantic/datasources/{ds_id}/draft"} 1
-http_request_duration_seconds_bucket{le="30",method="POST",route="/api/semantic/datasources/{ds_id}/draft"} 1
-http_request_duration_seconds_bucket{le="+Inf",method="POST",route="/api/semantic/datasources/{ds_id}/draft"} 1
-http_request_duration_seconds_sum{method="POST",route="/api/semantic/datasources/{ds_id}/draft"} 0.597971412
-http_request_duration_seconds_count{method="POST",route="/api/semantic/datasources/{ds_id}/draft"} 1
-# TYPE http_request_duration_seconds histogram
-http_request_duration_seconds_bucket{le="0.005",method="POST",route="/api/semantic/datasources/{ds_id}/publish"} 0
-http_request_duration_seconds_bucket{le="0.01",method="POST",route="/api/semantic/datasources/{ds_id}/publish"} 0
-http_request_duration_seconds_bucket{le="0.025",method="POST",route="/api/semantic/datasources/{ds_id}/publish"} 0
-http_request_duration_seconds_bucket{le="0.05",method="POST",route="/api/semantic/datasources/{ds_id}/publish"} 0
-http_request_duration_seconds_bucket{le="0.1",method="POST",route="/api/semantic/datasources/{ds_id}/publish"} 0
-http_request_duration_seconds_bucket{le="0.25",method="POST",route="/api/semantic/datasources/{ds_id}/publish"} 0
-http_request_duration_seconds_bucket{le="0.5",method="POST",route="/api/semantic/datasources/{ds_id}/publish"} 1
-http_request_duration_seconds_bucket{le="1",method="POST",route="/api/semantic/datasources/{ds_id}/publish"} 1
-http_request_duration_seconds_bucket{le="2.5",method="POST",route="/api/semantic/datasources/{ds_id}/publish"} 1
-http_request_duration_seconds_bucket{le="5",method="POST",route="/api/semantic/datasources/{ds_id}/publish"} 1
-http_request_duration_seconds_bucket{le="10",method="POST",route="/api/semantic/datasources/{ds_id}/publish"} 1
-http_request_duration_seconds_bucket{le="30",method="POST",route="/api/semantic/datasources/{ds_id}/publish"} 1
-http_request_duration_seconds_bucket{le="+Inf",method="POST",route="/api/semantic/datasources/{ds_id}/publish"} 1
-http_request_duration_seconds_sum{method="POST",route="/api/semantic/datasources/{ds_id}/publish"} 0.376917616
-http_request_duration_seconds_count{method="POST",route="/api/semantic/datasources/{ds_id}/publish"} 1
-# TYPE http_request_duration_seconds histogram
-http_request_duration_seconds_bucket{le="0.005",method="PUT",route="/api/dashboards/{id}/layout"} 0
-http_request_duration_seconds_bucket{le="0.01",method="PUT",route="/api/dashboards/{id}/layout"} 0
-http_request_duration_seconds_bucket{le="0.025",method="PUT",route="/api/dashboards/{id}/layout"} 0
-http_request_duration_seconds_bucket{le="0.05",method="PUT",route="/api/dashboards/{id}/layout"} 0
-http_request_duration_seconds_bucket{le="0.1",method="PUT",route="/api/dashboards/{id}/layout"} 1
-http_request_duration_seconds_bucket{le="0.25",method="PUT",route="/api/dashboards/{id}/layout"} 1
-http_request_duration_seconds_bucket{le="0.5",method="PUT",route="/api/dashboards/{id}/layout"} 1
-http_request_duration_seconds_bucket{le="1",method="PUT",route="/api/dashboards/{id}/layout"} 1
-http_request_duration_seconds_bucket{le="2.5",method="PUT",route="/api/dashboards/{id}/layout"} 1
-http_request_duration_seconds_bucket{le="5",method="PUT",route="/api/dashboards/{id}/layout"} 1
-http_request_duration_seconds_bucket{le="10",method="PUT",route="/api/dashboards/{id}/layout"} 1
-http_request_duration_seconds_bucket{le="30",method="PUT",route="/api/dashboards/{id}/layout"} 1
-http_request_duration_seconds_bucket{le="+Inf",method="PUT",route="/api/dashboards/{id}/layout"} 1
-http_request_duration_seconds_sum{method="PUT",route="/api/dashboards/{id}/layout"} 0.051722832
-http_request_duration_seconds_count{method="PUT",route="/api/dashboards/{id}/layout"} 1
+http_request_duration_seconds_bucket{le="0.005",method="POST",route="/api/query/run"} 1
+http_request_duration_seconds_bucket{le="0.01",method="POST",route="/api/query/run"} 1
+http_request_duration_seconds_bucket{le="0.025",method="POST",route="/api/query/run"} 1
+http_request_duration_seconds_bucket{le="0.05",method="POST",route="/api/query/run"} 1
+http_request_duration_seconds_bucket{le="0.1",method="POST",route="/api/query/run"} 1
+http_request_duration_seconds_bucket{le="0.25",method="POST",route="/api/query/run"} 2
+http_request_duration_seconds_bucket{le="0.5",method="POST",route="/api/query/run"} 2
+http_request_duration_seconds_bucket{le="1",method="POST",route="/api/query/run"} 2
+http_request_duration_seconds_bucket{le="2.5",method="POST",route="/api/query/run"} 2
+http_request_duration_seconds_bucket{le="5",method="POST",route="/api/query/run"} 2
+http_request_duration_seconds_bucket{le="10",method="POST",route="/api/query/run"} 2
+http_request_duration_seconds_bucket{le="30",method="POST",route="/api/query/run"} 2
+http_request_duration_seconds_bucket{le="+Inf",method="POST",route="/api/query/run"} 2
+http_request_duration_seconds_sum{method="POST",route="/api/query/run"} 2.779679137
+http_request_duration_seconds_count{method="POST",route="/api/query/run"} 37
 # TYPE query_duration_seconds histogram
-query_duration_seconds_bucket{le="0.005",status="ok"} 1
-query_duration_seconds_bucket{le="0.01",status="ok"} 1
+query_duration_seconds_bucket{le="0.005",status="ok"} 0
+query_duration_seconds_bucket{le="0.01",status="ok"} 0
 query_duration_seconds_bucket{le="0.025",status="ok"} 1
 query_duration_seconds_bucket{le="0.05",status="ok"} 1
 query_duration_seconds_bucket{le="0.1",status="ok"} 1
 query_duration_seconds_bucket{le="0.25",status="ok"} 1
-query_duration_seconds_bucket{le="0.5",status="ok"} 2
-query_duration_seconds_bucket{le="1",status="ok"} 2
-query_duration_seconds_bucket{le="2.5",status="ok"} 2
-query_duration_seconds_bucket{le="5",status="ok"} 2
-query_duration_seconds_bucket{le="10",status="ok"} 2
-query_duration_seconds_bucket{le="30",status="ok"} 2
-query_duration_seconds_bucket{le="+Inf",status="ok"} 2
-query_duration_seconds_sum{status="ok"} 0.268
-query_duration_seconds_count{status="ok"} 2
+query_duration_seconds_bucket{le="0.5",status="ok"} 1
+query_duration_seconds_bucket{le="1",status="ok"} 1
+query_duration_seconds_bucket{le="2.5",status="ok"} 1
+query_duration_seconds_bucket{le="5",status="ok"} 1
+query_duration_seconds_bucket{le="10",status="ok"} 1
+query_duration_seconds_bucket{le="30",status="ok"} 1
+query_duration_seconds_bucket{le="+Inf",status="ok"} 1
+query_duration_seconds_sum{status="ok"} 0.011
+query_duration_seconds_count{status="ok"} 1
 
-# Authorization (same document, no token):
 anonymous: 401

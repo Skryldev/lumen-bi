@@ -93,3 +93,49 @@ func TestConcurrentUseIsSafe(t *testing.T) {
 		t.Fatalf("lost increments:\n%s", c.RenderPrometheus())
 	}
 }
+
+func TestOneTypeHeaderPerFamily(t *testing.T) {
+	// A Prometheus family is declared once; per-sample TYPE lines are
+	// invalid exposition format and broke family grouping (regression).
+	c := NewCollector()
+	for i := 0; i < 3; i++ {
+		c.Inc("http_requests_total", "route", "/a", "status", "200")
+		c.Inc("http_requests_total", "route", "/b", "status", "200")
+		c.Observe("latency", 0.01, "route", "/a")
+	}
+	out := c.RenderPrometheus()
+	if got := strings.Count(out, "# TYPE http_requests_total counter"); got != 1 {
+		t.Fatalf("counter family declared %d times:\n%s", got, out)
+	}
+	if got := strings.Count(out, "# TYPE latency histogram"); got != 1 {
+		t.Fatalf("histogram family declared %d times:\n%s", got, out)
+	}
+	// Samples of the same family stay adjacent under the single header.
+	first := strings.Index(out, `http_requests_total{`)
+	last := strings.LastIndex(out, `http_requests_total{`)
+	between := out[first:last]
+	if strings.Contains(between, "# TYPE") {
+		t.Fatalf("a family's samples must not be split by another header:\n%s", out)
+	}
+}
+
+func TestHistogramSeriesStaySeparate(t *testing.T) {
+	// Two label sets of one family are two series: buckets, sum and count
+	// are per series. A regression merged them (count 3+1 became 4 under
+	// one label set) — that was wrong exposition semantics.
+	c := NewCollector()
+	for i := 0; i < 3; i++ {
+		c.Observe("latency", 0.01, "route", "/a")
+	}
+	c.Observe("latency", 0.02, "route", "/b")
+	out := c.RenderPrometheus()
+	if !strings.Contains(out, `latency_count{route="/a"} 3`) {
+		t.Fatalf("series /a count:\n%s", out)
+	}
+	if !strings.Contains(out, `latency_count{route="/b"} 1`) {
+		t.Fatalf("series /b count:\n%s", out)
+	}
+	if !strings.Contains(out, `latency_bucket{le="+Inf",route="/a"} 3`) {
+		t.Fatalf("series /a buckets:\n%s", out)
+	}
+}

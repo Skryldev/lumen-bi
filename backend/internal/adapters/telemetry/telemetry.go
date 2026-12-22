@@ -113,34 +113,69 @@ func (c *Collector) RenderPrometheus() string {
 	defer c.mu.Unlock()
 	var b strings.Builder
 
-	names := make([]string, 0, len(c.counters))
-	for name := range c.counters {
-		names = append(names, name)
+	// One TYPE header per metric family, then that family's samples.
+	type sample struct {
+		labels string
+		value  float64
 	}
-	sort.Strings(names)
-	for _, key := range names {
+	families := map[string][]sample{}
+
+	counterOrder := make([]string, 0, len(c.counters))
+	for key := range c.counters {
+		counterOrder = append(counterOrder, key)
+	}
+	sort.Strings(counterOrder)
+	for _, key := range counterOrder {
 		entry := c.counters[key]
-		fmt.Fprintf(&b, "# TYPE %s counter\n", entry.name)
-		writeSample(&b, entry.name, entry.labels, entry.value)
+		families[entry.name] = append(families[entry.name], sample{labels: entry.labels, value: entry.value})
+	}
+	familyNames := make([]string, 0, len(families))
+	for name := range families {
+		familyNames = append(familyNames, name)
+	}
+	sort.Strings(familyNames)
+	for _, family := range familyNames {
+		fmt.Fprintf(&b, "# TYPE %s counter\n", family)
+		for _, s := range families[family] {
+			writeSample(&b, family, s.labels, s.value)
+		}
 	}
 
-	hnames := make([]string, 0, len(c.hists))
-	for name := range c.hists {
-		hnames = append(hnames, name)
+	// Histograms: one TYPE header per family, then every series (label
+	// set) in full — buckets, sum and count are per series and must never
+	// be merged across label sets.
+	type series struct {
+		labels string
+		h      *histogram
 	}
-	sort.Strings(hnames)
-	for _, key := range hnames {
+	histFamilies := map[string][]series{}
+	hkeys := make([]string, 0, len(c.hists))
+	for key := range c.hists {
+		hkeys = append(hkeys, key)
+	}
+	sort.Strings(hkeys)
+	for _, key := range hkeys {
 		h := c.hists[key]
-		fmt.Fprintf(&b, "# TYPE %s histogram\n", h.name)
-		// counts[i] is already the cumulative number of observations
-		// <= buckets[i] (Observe increments every bucket the value fits).
-		for i, bound := range h.buckets {
-			le := fmt.Sprintf("%g", bound)
-			writeSample(&b, h.name+"_bucket", withLE(h.labels, le), float64(h.counts[i]))
+		histFamilies[h.name] = append(histFamilies[h.name], series{labels: h.labels, h: h})
+	}
+	hfNames := make([]string, 0, len(histFamilies))
+	for name := range histFamilies {
+		hfNames = append(hfNames, name)
+	}
+	sort.Strings(hfNames)
+	for _, family := range hfNames {
+		fmt.Fprintf(&b, "# TYPE %s histogram\n", family)
+		for _, s := range histFamilies[family] {
+			h := s.h
+			// counts[i] is already the cumulative number of observations
+			// <= buckets[i] (Observe increments every bucket the value fits).
+			for i, bound := range h.buckets {
+				writeSample(&b, family+"_bucket", withLE(s.labels, fmt.Sprintf("%g", bound)), float64(h.counts[i]))
+			}
+			writeSample(&b, family+"_bucket", withLE(s.labels, "+Inf"), float64(h.count))
+			writeSample(&b, family+"_sum", s.labels, h.sum)
+			writeSample(&b, family+"_count", s.labels, float64(h.count))
 		}
-		writeSample(&b, h.name+"_bucket", withLE(h.labels, "+Inf"), float64(h.count))
-		writeSample(&b, h.name+"_sum", h.labels, h.sum)
-		writeSample(&b, h.name+"_count", h.labels, float64(h.count))
 	}
 	return b.String()
 }
