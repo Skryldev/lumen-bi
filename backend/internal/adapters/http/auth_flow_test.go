@@ -33,6 +33,7 @@ import (
 	"github.com/lumenbi/backend/internal/adapters/pgdriver"
 	"github.com/lumenbi/backend/internal/adapters/postgres"
 	redisadapter "github.com/lumenbi/backend/internal/adapters/redis"
+	"github.com/lumenbi/backend/internal/adapters/telemetry"
 	"github.com/lumenbi/backend/internal/app"
 	"github.com/lumenbi/backend/internal/domain/datasource"
 	"github.com/lumenbi/backend/internal/domain/settings"
@@ -55,6 +56,7 @@ type testStack struct {
 	pgHost   string        // meta postgres host (for datasource tests)
 	pgPort   string
 	pgLog    func() string
+	metrics  *telemetry.Collector // the stack's own collector (for metrics assertions)
 }
 
 type client struct {
@@ -280,6 +282,7 @@ func newStackWith(t *testing.T, ipLimit int, env settings.Workspace) *testStack 
 		t.Fatalf("secrets: %v", err)
 	}
 	queryCache := redisadapter.NewCache(redisClient)
+	collector := telemetry.NewCollector()
 	services := app.New(app.Deps{
 		Users:      repos.Users,
 		Tokens:     repos.Token,
@@ -309,6 +312,7 @@ func newStackWith(t *testing.T, ipLimit int, env settings.Workspace) *testStack 
 		Clock:       testClock{},
 		Logger:      testLogger(),
 		AccessTTL:   15 * time.Minute,
+		Telemetry:   collector,
 	})
 
 	srv := httpadapter.NewServer(httpadapter.ServerOptions{
@@ -316,11 +320,12 @@ func newStackWith(t *testing.T, ipLimit int, env settings.Workspace) *testStack 
 		DB:           pool,
 		Services:     services,
 		CookieSecure: false,
+		Telemetry:    collector,
 	})
 	ts := httptest.NewServer(srv.Routes())
 	t.Cleanup(ts.Close)
 
-	stack := &testStack{ts: ts, redis: redisClient, pool: pool, services: services, pgHost: pgHost, pgPort: pgPort, pgLog: pgLogs}
+	stack := &testStack{ts: ts, redis: redisClient, pool: pool, services: services, pgHost: pgHost, pgPort: pgPort, pgLog: pgLogs, metrics: collector}
 	// Dump postgres errors on failure: registered AFTER the terminate cleanup
 	// (LIFO) so the container is still alive when this runs.
 	t.Cleanup(func() {

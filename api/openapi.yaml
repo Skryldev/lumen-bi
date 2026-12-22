@@ -1343,6 +1343,28 @@ paths:
         '403':
           $ref: '#/components/responses/Error403'
 
+  /admin/metrics:
+    get:
+      operationId: getAdminMetrics
+      summary: Internal metrics in the Prometheus text exposition format (admin).
+      description: >-
+        In-process counters and distributions: HTTP request rate/errors/
+        latency, query executions by outcome, query durations, cache hits,
+        authentication failures. Scrapable by Prometheus; no external
+        monitoring service is required.
+      tags: [Admin]
+      responses:
+        '200':
+          description: Metrics document.
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+
   /admin/settings:
     get:
       operationId: getAdminSettings

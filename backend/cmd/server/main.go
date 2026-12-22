@@ -29,6 +29,7 @@ import (
 	"github.com/lumenbi/backend/internal/adapters/pgdriver"
 	"github.com/lumenbi/backend/internal/adapters/postgres"
 	redisadapter "github.com/lumenbi/backend/internal/adapters/redis"
+	"github.com/lumenbi/backend/internal/adapters/telemetry"
 	"github.com/lumenbi/backend/internal/app"
 	"github.com/lumenbi/backend/internal/config"
 	"github.com/lumenbi/backend/internal/domain/datasource"
@@ -74,7 +75,7 @@ func run() error {
 		return fmt.Errorf("migrate: %w", err)
 	}
 
-	services, redisClient, err := buildServices(ctx, cfg, pool, logger)
+	services, redisClient, collector, err := buildServices(ctx, cfg, pool, logger)
 	if err != nil {
 		return fmt.Errorf("services: %w", err)
 	}
@@ -87,6 +88,7 @@ func run() error {
 		Services:     services,
 		CookieSecure: cfg.CookieSecure,
 		Versioner:    postgres.NewSchemaVersion(pool),
+		Telemetry:    collector,
 		Migrations:   migrationsShipped{},
 		Redis:        redisadapter.NewProbe(redisClient),
 	})
@@ -190,21 +192,23 @@ func migrate(ctx context.Context, databaseURL string, logger *slog.Logger) error
 
 // buildServices wires adapters (crypto, redis, repositories) into the app
 // service graph.
-func buildServices(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*app.Services, *goredis.Client, error) {
+func buildServices(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*app.Services, *goredis.Client, *telemetry.Collector, error) {
+	collector := telemetry.NewCollector()
+
 	secrets, err := crypto.NewSecrets(cfg.MasterKey)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 
 	hasher := crypto.NewPasswordHasher()
 	issuer, err := crypto.NewJWTIssuer(cfg.JWTSecret)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 
 	redisClient, err := redisadapter.NewClient(cfg.RedisAddr, cfg.RedisPassword)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	limiter := redisadapter.NewRateLimiter(redisClient)
 	queryCache := redisadapter.NewCache(redisClient)
@@ -241,6 +245,7 @@ func buildServices(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, 
 		Executor:    driver,
 		Cache:       queryCache,
 		CacheTTL:    cfg.QueryCacheTTL,
+		Telemetry:   collector,
 		Secrets:     secrets,
 		Hasher:      hasher,
 		Issuer:      issuer,
@@ -249,7 +254,7 @@ func buildServices(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, 
 		Clock:       realClock{},
 		Logger:      logger,
 		AccessTTL:   15 * time.Minute,
-	}), redisClient, nil
+	}), redisClient, collector, nil
 }
 
 // realClock is the production clock.

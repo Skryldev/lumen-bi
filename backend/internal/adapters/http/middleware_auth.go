@@ -51,6 +51,7 @@ var adminOnlyCapabilities = map[string]authz.Capability{
 	"PublishMetric": authz.DataSourceManage,
 	// Workspace settings (the query budget and the time zone).
 	"GetAdminSettings":    authz.UserManage,
+	"GetAdminMetrics":     authz.UserManage,
 	"UpdateAdminSettings": authz.UserManage,
 	// Semantic authoring is admin-only. Reading a PUBLISHED version is open
 	// to every role: it is the field catalog of the query builder.
@@ -85,10 +86,12 @@ func (s *Server) strictAuthMiddleware(f StrictHandlerFunc, operationID string) S
 		if !publicOperations[operationID] {
 			userID, role, err := s.svc.Auth.VerifyAccess(bearerToken(r))
 			if err != nil {
+				s.countAuthFailure("unauthorized")
 				return nil, &httpError{status: http.StatusUnauthorized, code: "unauthorized", message: "authentication required"}
 			}
 			if capability, adminOnly := adminOnlyCapabilities[operationID]; adminOnly &&
 				!authz.Can(capability, authz.Actor{ID: userID, Role: authz.Role(role)}) {
+				s.countAuthFailure("forbidden")
 				return nil, &httpError{status: http.StatusForbidden, code: "forbidden", message: "admin role required"}
 			}
 			ctx = WithActor(ctx, Actor{ID: userID, Role: authz.Role(role)})
@@ -150,4 +153,12 @@ func (s *Server) refreshCookieToken(r *http.Request) string {
 		return ""
 	}
 	return c.Value
+}
+
+// countAuthFailure increments the auth-failure counter when telemetry is
+// wired; a nil sink means not instrumented.
+func (s *Server) countAuthFailure(reason string) {
+	if s.telemetry != nil {
+		s.telemetry.Inc("auth_failures_total", "reason", reason)
+	}
 }

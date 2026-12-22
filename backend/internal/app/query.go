@@ -51,9 +51,10 @@ type QueryService struct {
 	cacheTTL  time.Duration
 	flight    gosingleflight.Group
 
-	security SecurityResolver
-	metrics  MetricsLoader
-	roles    RoleResolver
+	security  SecurityResolver
+	telemetry ports.Telemetry
+	metrics   MetricsLoader
+	roles     RoleResolver
 }
 
 // NewQueryService wires the service. cache and settings may be nil (no
@@ -80,6 +81,13 @@ func NewQueryService(semantic *SemanticService, settings *SettingsService, dsRep
 // WithSecurityResolver installs the governance policy resolver.
 func (s *QueryService) WithSecurityResolver(r SecurityResolver) *QueryService {
 	s.security = r
+	return s
+}
+
+// WithTelemetry instruments query outcomes and durations; nil (the default)
+// means not instrumented.
+func (s *QueryService) WithTelemetry(t ports.Telemetry) *QueryService {
+	s.telemetry = t
 	return s
 }
 
@@ -311,6 +319,20 @@ func policyVersionOf(plan *querying.LogicalQueryPlan) string {
 }
 
 // rejectStatus is the audit status of a query that never executed.
+// metricStatusClass collapses an audit status into one bounded label value.
+// Free-form error text must never become a metric label: the classes are
+// ok, cache_hit, rejected (plan-code suffixed, a closed enum) and error.
+func metricStatusClass(status string) string {
+	switch {
+	case status == "ok" || status == "cache_hit":
+		return status
+	case strings.HasPrefix(status, "rejected:"):
+		return status // "rejected:" + a querying plan code: closed set
+	default:
+		return "error"
+	}
+}
+
 func rejectStatus(err error) string {
 	if code, ok := querying.AsPlanCode(err); ok {
 		return "rejected: " + string(code)
@@ -505,6 +527,13 @@ func (s *QueryService) cacheKey(dataSourceID string, plan *querying.LogicalQuery
 // policyVersion is the version of the row and column policies the plan was
 // built under; it is empty when none applied.
 func (s *QueryService) auditQuery(ctx context.Context, actor user.SafeUser, dataSourceID string, spec querying.Spec, durationMS int64, rows int, cached bool, status, policyVersion string, meta RequestMeta) {
+	if s.telemetry != nil {
+		class := metricStatusClass(status)
+		s.telemetry.Inc("query_executions_total", "status", class)
+		if durationMS > 0 {
+			s.telemetry.Observe("query_duration_seconds", float64(durationMS)/1000, "status", class)
+		}
+	}
 	specJSON, _ := json.Marshal(spec)
 	sum := sha256.Sum256(specJSON)
 	metadata := map[string]any{

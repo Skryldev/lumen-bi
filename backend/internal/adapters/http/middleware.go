@@ -6,10 +6,14 @@ import (
 	"log/slog"
 	"net/http"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+
+	"github.com/lumenbi/backend/internal/ports"
 )
 
 // RequestLogger writes one structured log line per request. Basic only —
@@ -98,4 +102,29 @@ func LimitBody(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// Metrics records request rate, errors and latency per route template. The
+// template (chi's route pattern) keeps cardinality bounded — actual paths,
+// queries and identifiers never become labels.
+func Metrics(t ports.Telemetry) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			start := time.Now()
+			ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
+			next.ServeHTTP(ww, r)
+			if t == nil {
+				return
+			}
+			route := chi.RouteContext(r.Context()).RoutePattern()
+			if route == "" {
+				route = "unmatched"
+			}
+			t.Inc("http_requests_total", "method", r.Method, "route", route, "status", strconv.Itoa(ww.Status()))
+			if ww.Status() >= 500 {
+				t.Inc("http_errors_total", "method", r.Method, "route", route)
+			}
+			t.Observe("http_request_duration_seconds", time.Since(start).Seconds(), "method", r.Method, "route", route)
+		})
+	}
 }

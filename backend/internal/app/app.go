@@ -51,13 +51,15 @@ type Deps struct {
 	Executor   ports.Executor
 	Cache      ports.Cache
 	CacheTTL   time.Duration
-	Hasher     ports.PasswordHasher
-	Issuer     ports.TokenIssuer
-	Generator  ports.TokenGenerator
-	Limiter    ports.RateLimiter
-	Clock      ports.Clock
-	Logger     *slog.Logger
-	AccessTTL  time.Duration
+	// Telemetry instruments queries; nil means not instrumented.
+	Telemetry ports.Telemetry
+	Hasher    ports.PasswordHasher
+	Issuer    ports.TokenIssuer
+	Generator ports.TokenGenerator
+	Limiter   ports.RateLimiter
+	Clock     ports.Clock
+	Logger    *slog.Logger
+	AccessTTL time.Duration
 	// EnvSettings is the workspace settings baseline from the environment;
 	// values stored by an administrator take precedence over it.
 	EnvSettings settings.Workspace
@@ -106,6 +108,7 @@ func New(d Deps) *Services {
 	semSvc := NewSemanticService(d.Semantic, d.DataSource, d.Clock, logger, auditSvc)
 	settingsSvc := NewSettingsService(d.Settings, d.EnvSettings, d.Clock, logger, auditSvc)
 	querySvc := NewQueryService(semSvc, settingsSvc, d.DataSource, d.Secrets, d.Executor, d.Cache, d.Clock, logger, auditSvc, d.CacheTTL)
+	querySvc.WithTelemetry(d.Telemetry)
 	// A public share link runs its queries as the dashboard's owner.
 	querySvc.WithRoleResolver(func(ctx context.Context, userID string) (authz.Role, error) {
 		u, err := usersSvc.GetUser(ctx, userID)

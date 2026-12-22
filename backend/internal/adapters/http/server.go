@@ -16,7 +16,9 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	chicors "github.com/go-chi/cors"
 
+	"github.com/lumenbi/backend/internal/adapters/telemetry"
 	"github.com/lumenbi/backend/internal/app"
+	"github.com/lumenbi/backend/internal/ports"
 )
 
 // Pinger is the subset of the metadata pool the health probe needs; it keeps
@@ -50,6 +52,9 @@ type ServerOptions struct {
 	Versioner  Versioner
 	Migrations ShippedMigrations
 	Redis      Pinger
+	// Telemetry is the metrics sink for the request middleware and the
+	// admin metrics endpoint; nil means not instrumented.
+	Telemetry ports.Telemetry
 }
 
 // Server implements the generated StrictServerInterface.
@@ -63,6 +68,7 @@ type Server struct {
 	versioner    Versioner
 	migrations   ShippedMigrations
 	redis        Pinger
+	telemetry    ports.Telemetry
 }
 
 // NewServer builds the transport server.
@@ -80,6 +86,7 @@ func NewServer(opts ServerOptions) *Server {
 		versioner:    opts.Versioner,
 		migrations:   opts.Migrations,
 		redis:        opts.Redis,
+		telemetry:    opts.Telemetry,
 	}
 }
 
@@ -92,6 +99,7 @@ func (s *Server) Routes() http.Handler {
 	// production Caddy sets a clean connection; audit-log IPs are captured
 	// from explicitly configured headers in later phases instead.
 	r.Use(RequestLogger(s.logger))
+	r.Use(Metrics(s.telemetry))
 	r.Use(Recover(s.logger))
 	r.Use(SecurityHeaders)
 	r.Use(LimitBody)
@@ -240,6 +248,19 @@ func (s *Server) readyzHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusServiceUnavailable)
 	}
 	_ = json.NewEncoder(w).Encode(report)
+}
+
+// GetAdminMetrics implements GET /admin/metrics: the Prometheus text
+// exposition of the in-process collector (admin role enforced by the auth
+// middleware).
+func (s *Server) GetAdminMetrics(ctx context.Context, _ GetAdminMetricsRequestObject) (GetAdminMetricsResponseObject, error) {
+	if s.telemetry == nil {
+		return GetAdminMetrics200TextResponse("# metrics not instrumented\n"), nil
+	}
+	if collector, ok := s.telemetry.(*telemetry.Collector); ok {
+		return GetAdminMetrics200TextResponse(collector.RenderPrometheus()), nil
+	}
+	return GetAdminMetrics200TextResponse("# custom telemetry implementation\n"), nil
 }
 
 // GetReady implements GET /ready.
