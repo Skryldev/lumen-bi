@@ -76,3 +76,13 @@ func (r *RateLimiter) Allow(ctx context.Context, key string, limit int, window t
 	}
 	return true, 0, nil
 }
+
+// Probe adapts the client to the transport layer's Pinger for the readiness
+// report: the cache is reported there but never gates readiness.
+type Probe struct{ client *goredis.Client }
+
+// NewProbe wires the readiness ping over one client.
+func NewProbe(client *goredis.Client) *Probe { return &Probe{client: client} }
+
+// Ping reports whether Redis answers.
+func (p *Probe) Ping(ctx context.Context) error { return p.client.Ping(ctx).Err() }

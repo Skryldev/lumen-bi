@@ -45,6 +45,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/HealthStatus'
 
+  /ready:
+    get:
+      operationId: getReady
+      summary: Readiness report.
+      description: >-
+        Per-check readiness of the API. The metadata database and the
+        migration state gate readiness (503 when either fails); Redis is
+        reported separately and never gates — a cache outage degrades to
+        direct execution without affecting correctness or authorization.
+        Also served unauthenticated (and without the /api prefix) at
+        /readyz for container probes.
+      tags: [Health]
+      security: []
+      responses:
+        '200':
+          description: Ready (Redis may still be degraded — see checks).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+        '503':
+          description: Not ready — the metadata database or migrations failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+
   /auth/setup-status:
     get:
       operationId: getAuthSetupStatus
@@ -1908,6 +1935,33 @@ components:
         status:
           type: string
           enum: [ok, degraded]
+        version:
+          type: string
+        time:
+          type: string
+          format: date-time
+
+    Readiness:
+      type: object
+      required: [status, checks, version, time]
+      properties:
+        status:
+          type: string
+          enum: [ready, not_ready]
+          description: ready only when the metadata database answers and the applied schema is current.
+        checks:
+          type: object
+          required: [database, migrations, redis]
+          properties:
+            database:
+              type: string
+              enum: [ok, fail]
+            migrations:
+              type: string
+              enum: [ok, pending, fail]
+            redis:
+              type: string
+              enum: [ok, degraded]
         version:
           type: string
         time:

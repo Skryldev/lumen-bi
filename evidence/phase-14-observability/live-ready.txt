@@ -1,0 +1,16 @@
+# Live readiness verification — verify stack (lumen-verify), 2026-12-22T00:34:16Z
+
+GET http://localhost:3100/api/ready (public contract route):
+{"checks":{"database":"ok","migrations":"ok","redis":"ok"},"status":"ready","time":"2026-12-22T00:34:16.398562666Z","version":"2.0.0"}
+
+
+GET http://localhost:3100/readyz (bare probe, proxied by Caddy):
+{"checks":{"database":"ok","migrations":"ok","redis":"ok"},"status":"ready","time":"2026-12-22T00:34:16.408575719Z","version":"2.0.0"}
+
+
+Authorization still enforced on normal routes:
+GET /api/datasources without a token: 401
+SPA still served at / : 200
+
+# Caddyfile: /readyz is proxied to the API explicitly (was SPA-fallback);
+# compose health probes hit the api container directly on /healthz.

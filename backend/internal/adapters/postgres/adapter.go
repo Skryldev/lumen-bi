@@ -443,3 +443,18 @@ func mapNotFound(err error) error {
 	}
 	return err
 }
+
+// SchemaVersion reads the applied migration version from goose's store, for
+// the readiness probe.
+type SchemaVersion struct{ db DBTX }
+
+// NewSchemaVersion wires the version reader over the metadata pool.
+func NewSchemaVersion(db DBTX) *SchemaVersion { return &SchemaVersion{db: db} }
+
+// AppliedVersion returns the highest applied migration version (0 when the
+// store is empty — no migrations have run yet).
+func (s *SchemaVersion) AppliedVersion(ctx context.Context) (int64, error) {
+	var applied int64
+	err := s.db.QueryRow(ctx, `SELECT COALESCE(MAX(version_id), 0) FROM goose_db_version`).Scan(&applied)
+	return applied, err
+}

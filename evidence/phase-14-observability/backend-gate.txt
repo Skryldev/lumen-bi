@@ -1,0 +1,18 @@
+0
+0 issues.
+ok  	github.com/lumenbi/backend/internal/domain/authz	(cached)
+?   	github.com/lumenbi/backend/internal/domain/charts	[no test files]
+?   	github.com/lumenbi/backend/internal/domain/dashboard	[no test files]
+ok  	github.com/lumenbi/backend/internal/domain/datasource	(cached)
+ok  	github.com/lumenbi/backend/internal/domain/governance	(cached)
+ok  	github.com/lumenbi/backend/internal/domain/lineage	(cached)
+ok  	github.com/lumenbi/backend/internal/domain/metrics	(cached)
+ok  	github.com/lumenbi/backend/internal/domain/querying	(cached)
+ok  	github.com/lumenbi/backend/internal/domain/semantic	(cached)
+ok  	github.com/lumenbi/backend/internal/domain/settings	(cached)
+?   	github.com/lumenbi/backend/internal/domain/sharing	[no test files]
+?   	github.com/lumenbi/backend/internal/domain/user	[no test files]
+ok  	github.com/lumenbi/backend/internal/adapters/http	181.593s
+ok  	github.com/lumenbi/backend/internal/arch	0.009s
+ok  	github.com/lumenbi/backend/internal/config	(cached)
+ok  	github.com/lumenbi/backend/internal/adapters/crypto	(cached)

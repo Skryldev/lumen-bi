@@ -16,6 +16,12 @@
 		reverse_proxy api:8080
 	}
 
+	# /readyz joins /api at the edge so the readiness probe works through
+	# Caddy too (compose health probes hit the api container directly).
+	handle /readyz {
+		reverse_proxy api:8080
+	}
+
 	handle {
 		root * /srv
 		try_files {path} /index.html

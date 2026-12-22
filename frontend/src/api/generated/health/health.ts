@@ -22,7 +22,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  HealthStatus
+  HealthStatus,
+  Readiness
 } from '../model';
 
 import { apiFetch } from '../../client';
@@ -151,6 +152,139 @@ export function useGetHealthz<TData = Awaited<ReturnType<typeof getHealthz>>, TE
   const queryOptions = getGetHealthzQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHealthz>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type getReadyResponse200 = {
+  data: Readiness
+  status: 200
+}
+
+export type getReadyResponse503 = {
+  data: Readiness
+  status: 503
+}
+
+export type getReadyResponseSuccess = (getReadyResponse200) & {
+  headers: Headers;
+};
+export type getReadyResponseError = (getReadyResponse503) & {
+  headers: Headers;
+};
+
+export type getReadyResponse = (getReadyResponseSuccess | getReadyResponseError)
+
+export const getGetReadyUrl = () => {
+
+
+
+
+  return `/api/ready`
+}
+
+/**
+ * Per-check readiness of the API. The metadata database and the migration state gate readiness (503 when either fails); Redis is reported separately and never gates — a cache outage degrades to direct execution without affecting correctness or authorization. Also served unauthenticated (and without the /api prefix) at /readyz for container probes.
+ * @summary Readiness report.
+ */
+export const getReady = async ( options?: Parameters<typeof apiFetch>[1]): Promise<getReadyResponse> => {
+
+  return apiFetch<getReadyResponse>(getGetReadyUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetReadyQueryKey = () => {
+    const queryKey = [
+    `/api/ready`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getReady>>, Readiness>;
+    }
+
+
+export const getGetReadyQueryOptions = <TData = Awaited<ReturnType<typeof getReady>>, TError = Readiness>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReady>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetReadyQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getReady>>> = ({ signal }) => getReady({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getReady>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReady>>, TError> }
+}
+
+export type GetReadyQueryResult = NonNullable<Awaited<ReturnType<typeof getReady>>>
+export type GetReadyQueryError = Readiness
+
+
+/**
+ * Per-check readiness of the API. The metadata database and the migration state gate readiness (503 when either fails); Redis is reported separately and never gates — a cache outage degrades to direct execution without affecting correctness or authorization. Also served unauthenticated (and without the /api prefix) at /readyz for container probes.
+ * @summary Readiness report.
+ */
+export function useGetReady<TData = Awaited<ReturnType<typeof getReady>>, TError = Readiness>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReady>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getReady>>,
+          TError,
+          Awaited<ReturnType<typeof getReady>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReady>>, TError> }
+/**
+ * Per-check readiness of the API. The metadata database and the migration state gate readiness (503 when either fails); Redis is reported separately and never gates — a cache outage degrades to direct execution without affecting correctness or authorization. Also served unauthenticated (and without the /api prefix) at /readyz for container probes.
+ * @summary Readiness report.
+ */
+export function useGetReady<TData = Awaited<ReturnType<typeof getReady>>, TError = Readiness>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReady>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getReady>>,
+          TError,
+          Awaited<ReturnType<typeof getReady>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReady>>, TError> }
+/**
+ * Per-check readiness of the API. The metadata database and the migration state gate readiness (503 when either fails); Redis is reported separately and never gates — a cache outage degrades to direct execution without affecting correctness or authorization. Also served unauthenticated (and without the /api prefix) at /readyz for container probes.
+ * @summary Readiness report.
+ */
+export function useGetReady<TData = Awaited<ReturnType<typeof getReady>>, TError = Readiness>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReady>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReady>>, TError> }
+/**
+ * Per-check readiness of the API. The metadata database and the migration state gate readiness (503 when either fails); Redis is reported separately and never gates — a cache outage degrades to direct execution without affecting correctness or authorization. Also served unauthenticated (and without the /api prefix) at /readyz for container probes.
+ * @summary Readiness report.
+ */
+export function useGetReady<TData = Awaited<ReturnType<typeof getReady>>, TError = Readiness>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReady>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReady>>, TError> } {
+
+  const queryOptions = getGetReadyQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReady>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

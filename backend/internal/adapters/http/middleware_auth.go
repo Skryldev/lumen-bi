@@ -11,6 +11,7 @@ import (
 // publicOperations skip bearer authentication.
 var publicOperations = map[string]bool{
 	"GetHealthz":         true,
+	"GetReady":           true,
 	"GetAuthSetupStatus": true,
 	"PostAuthSetup":      true,
 	"PostAuthLogin":      true,

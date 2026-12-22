@@ -6,6 +6,7 @@ package http
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -24,6 +25,18 @@ type Pinger interface {
 	Ping(ctx context.Context) error
 }
 
+// Versioner reports the applied schema version of the metadata database —
+// goose's store. Optional: without it the readiness probe cannot judge the
+// migration state and reports "pending".
+type Versioner interface {
+	AppliedVersion(ctx context.Context) (int64, error)
+}
+
+// ShippedMigrations reports the highest migration version in the binary.
+type ShippedMigrations interface {
+	LatestVersion() (int64, error)
+}
+
 // ServerOptions wires runtime dependencies into the transport layer.
 type ServerOptions struct {
 	Version      string
@@ -32,6 +45,11 @@ type ServerOptions struct {
 	CORS         []string
 	Services     *app.Services
 	CookieSecure bool
+	// Versioner + Migrations power the /ready migration check; Redis is
+	// reported there but never gates readiness.
+	Versioner  Versioner
+	Migrations ShippedMigrations
+	Redis      Pinger
 }
 
 // Server implements the generated StrictServerInterface.
@@ -42,6 +60,9 @@ type Server struct {
 	cors         []string
 	svc          *app.Services
 	cookieSecure bool
+	versioner    Versioner
+	migrations   ShippedMigrations
+	redis        Pinger
 }
 
 // NewServer builds the transport server.
@@ -56,6 +77,9 @@ func NewServer(opts ServerOptions) *Server {
 		cors:         opts.CORS,
 		svc:          opts.Services,
 		cookieSecure: opts.CookieSecure,
+		versioner:    opts.Versioner,
+		migrations:   opts.Migrations,
+		redis:        opts.Redis,
 	}
 }
 
@@ -110,6 +134,7 @@ func (s *Server) Routes() http.Handler {
 		HandlerFromMux(strict, api)
 	})
 	r.Get("/healthz", s.healthzHTTP)
+	r.Get("/readyz", s.readyzHTTP)
 	return r
 }
 
@@ -138,6 +163,92 @@ func healthStatus(pinged bool) HealthStatusStatus {
 		return HealthStatusStatusOk
 	}
 	return HealthStatusStatusDegraded
+}
+
+// readiness assembles the /ready report. Only the metadata database and the
+// migration state gate readiness; Redis is reported separately and a cache
+// outage must never flip readiness (it degrades to direct execution without
+// touching correctness or authorization — the planning gate runs either way).
+func (s *Server) readiness(ctx context.Context) Readiness {
+	report := Readiness{
+		Status:  Ready,
+		Version: s.version,
+		Time:    time.Now().UTC(),
+	}
+
+	// Database: must answer.
+	dbOK := true
+	if s.db != nil {
+		pingCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		dbOK = s.db.Ping(pingCtx) == nil
+		cancel()
+	}
+	if dbOK {
+		report.Checks.Database = ReadinessChecksDatabaseOk
+	} else {
+		report.Checks.Database = ReadinessChecksDatabaseFail
+		report.Status = NotReady
+	}
+
+	// Migrations: the applied schema must have reached the shipped version.
+	switch {
+	case s.versioner == nil || s.migrations == nil:
+		// Not wired (e.g. tests): report honestly instead of guessing.
+		report.Checks.Migrations = ReadinessChecksMigrationsPending
+	case !dbOK:
+		// Without the database the applied version is unknowable.
+		report.Checks.Migrations = ReadinessChecksMigrationsFail
+		report.Status = NotReady
+	default:
+		applied, err := s.versioner.AppliedVersion(ctx)
+		shipped, shipErr := s.migrations.LatestVersion()
+		if err != nil || shipErr != nil {
+			report.Checks.Migrations = ReadinessChecksMigrationsFail
+			report.Status = NotReady
+			s.logger.Warn("readyz migration check failed", "applied_err", err, "shipped_err", shipErr)
+		} else if applied < shipped {
+			report.Checks.Migrations = ReadinessChecksMigrationsPending
+			report.Status = NotReady
+		} else {
+			report.Checks.Migrations = ReadinessChecksMigrationsOk
+		}
+	}
+
+	// Redis: informational. Its failure is a degraded cache, not an
+	// unready API.
+	redisOK := true
+	if s.redis != nil {
+		redisCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		redisOK = s.redis.Ping(redisCtx) == nil
+		cancel()
+	}
+	if redisOK {
+		report.Checks.Redis = ReadinessChecksRedisOk
+	} else {
+		report.Checks.Redis = ReadinessChecksRedisDegraded
+		s.logger.Warn("readyz redis ping failed")
+	}
+	return report
+}
+
+// readyzHTTP is the bare container-probe form of GET /api/ready: 503 when
+// not ready, the full report either way.
+func (s *Server) readyzHTTP(w http.ResponseWriter, r *http.Request) {
+	report := s.readiness(r.Context())
+	w.Header().Set("Content-Type", "application/json")
+	if report.Status == NotReady {
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}
+	_ = json.NewEncoder(w).Encode(report)
+}
+
+// GetReady implements GET /ready.
+func (s *Server) GetReady(ctx context.Context, _ GetReadyRequestObject) (GetReadyResponseObject, error) {
+	report := s.readiness(ctx)
+	if report.Status == NotReady {
+		return GetReady503JSONResponse(report), nil
+	}
+	return GetReady200JSONResponse(report), nil
 }
 
 // GetHealthz implements GET /healthz. The database ping decides ok vs
