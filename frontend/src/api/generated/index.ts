@@ -11,6 +11,7 @@ export * from './lineage/lineage';
 export * from './metrics/metrics';
 export * from './public/public';
 export * from './query/query';
+export * from './saved-views/saved-views';
 export * from './semantic/semantic';
 export * from './shares/shares';
 export * from './users/users';

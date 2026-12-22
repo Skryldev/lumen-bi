@@ -43,7 +43,7 @@ type SavedViewWithOwnership struct {
 
 // Create validates and stores a new view owned by the actor.
 func (s *SavedViewService) Create(ctx context.Context, actor user.SafeUser, dataSourceID, name, visibility, rawSpec string) (savedview.SavedView, error) {
-	if !authz.Decide(authz.ResourceSavedView, authz.ActionCreate, authActor(actor), authz.Own) {
+	if !authz.Decide(authz.ResourceSavedView, authz.ActionCreate, authActor(actor), authz.NotApplicable) {
 		return savedview.SavedView{}, fmt.Errorf("%w: saving views requires the editor role", ErrForbidden)
 	}
 	view, err := s.build(ctx, actor, dataSourceID, name, visibility, rawSpec)
@@ -155,7 +155,7 @@ func (s *SavedViewService) Duplicate(ctx context.Context, actor user.SafeUser, i
 	}
 	// The duplicate belongs to the duplicator: a viewer may copy what they
 	// can see only if they may create — i.e. editors and admins.
-	if !authz.Decide(authz.ResourceSavedView, authz.ActionCreate, authActor(actor), authz.Own) {
+	if !authz.Decide(authz.ResourceSavedView, authz.ActionCreate, authActor(actor), authz.NotApplicable) {
 		return savedview.SavedView{}, fmt.Errorf("%w: duplicating views requires the editor role", ErrForbidden)
 	}
 	dup, err := s.build(ctx, actor, source.DataSourceID, source.Name+" (copy)", string(source.Visibility), string(source.Spec))
