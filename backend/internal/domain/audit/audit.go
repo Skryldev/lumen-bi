@@ -34,6 +34,7 @@ const (
 	EntityQuery      = "query"
 	EntitySettings   = "settings"
 	EntityPolicy     = "data_policy"
+	EntitySavedView  = "saved_view"
 )
 
 // Event is one immutable audit record.

@@ -1343,6 +1343,134 @@ paths:
         '403':
           $ref: '#/components/responses/Error403'
 
+  /saved-views:
+    get:
+      operationId: listSavedViews
+      summary: Saved views visible to the caller (own + workspace).
+      tags: [SavedViews]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Saved view page, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedViewPage'
+        '401':
+          $ref: '#/components/responses/Error401'
+    post:
+      operationId: createSavedView
+      summary: Save a QuerySpec as a named view (editor role).
+      description: >-
+        The spec is planned against the published layer at save time — the
+        same gate as /query/run, without executing — so a stored view never
+        holds something the gate would refuse.
+      tags: [SavedViews]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavedViewCreate'
+      responses:
+        '201':
+          description: Created view.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedView'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+
+  /saved-views/{id}:
+    get:
+      operationId: getSavedView
+      summary: Read one saved view (owner, workspace visibility, or admin).
+      tags: [SavedViews]
+      parameters:
+        - $ref: '#/components/parameters/SavedViewId'
+      responses:
+        '200':
+          description: The view.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedView'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+    patch:
+      operationId: updateSavedView
+      summary: Change name, visibility and/or spec (owner or admin).
+      description: Empty fields keep their values; a content change bumps the record's version.
+      tags: [SavedViews]
+      parameters:
+        - $ref: '#/components/parameters/SavedViewId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavedViewPatch'
+      responses:
+        '200':
+          description: The updated view (version bumped).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedView'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+    delete:
+      operationId: deleteSavedView
+      summary: Delete a saved view (owner or admin).
+      tags: [SavedViews]
+      parameters:
+        - $ref: '#/components/parameters/SavedViewId'
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /saved-views/{id}/duplicate:
+    post:
+      operationId: duplicateSavedView
+      summary: Copy a visible view under the caller's ownership (editor role).
+      tags: [SavedViews]
+      parameters:
+        - $ref: '#/components/parameters/SavedViewId'
+      responses:
+        '201':
+          description: The duplicate (name suffixed with "(copy)" on collision).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedView'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
   /query-history:
     get:
       operationId: listQueryHistory
@@ -1877,6 +2005,13 @@ components:
       schema:
         type: string
         format: uuid
+    SavedViewId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     MetricId:
       name: id
       in: path
@@ -2200,6 +2335,81 @@ components:
         at:
           type: string
           format: date-time
+
+    SavedView:
+      type: object
+      required: [id, owner_id, name, data_source_id, query_spec, visibility, version, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        owner_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        data_source_id:
+          type: string
+          format: uuid
+        query_spec:
+          type: object
+          description: The stored QuerySpec (already gate-validated at write time).
+        visibility:
+          type: string
+          enum: [private, workspace]
+        version:
+          type: integer
+          description: Bumped on every content update.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    SavedViewCreate:
+      type: object
+      required: [name, data_source_id, query_spec]
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        data_source_id:
+          type: string
+          format: uuid
+        query_spec:
+          type: object
+        visibility:
+          type: string
+          enum: [private, workspace]
+          default: private
+
+    SavedViewPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        visibility:
+          type: string
+          enum: [private, workspace]
+        query_spec:
+          type: object
+
+    SavedViewPage:
+      type: object
+      required: [items, page, page_size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SavedView'
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
 
     QueryHistoryItem:
       type: object

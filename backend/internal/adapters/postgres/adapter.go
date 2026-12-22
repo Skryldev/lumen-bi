@@ -34,6 +34,7 @@ type Repos struct {
 	Lineage    *LineageRepo
 	Metrics    *MetricRepo
 	History    *QueryHistoryRepo
+	SavedViews *SavedViewRepo
 }
 
 // NewRepositories wires all repositories over one DBTX.
@@ -53,6 +54,7 @@ func NewRepositories(db DBTX) *Repos {
 		Lineage:    NewLineageRepo(db),
 		Metrics:    NewMetricRepo(db),
 		History:    NewQueryHistoryRepo(db),
+		SavedViews: NewSavedViewRepo(db),
 	}
 }
 

@@ -49,6 +49,7 @@ func TestMigrationsRoundTrip(t *testing.T) {
 		"data_policies",
 		"lineage_nodes", "lineage_edges",
 		"query_history",
+		"saved_views",
 	}
 	tables := func() map[string]bool {
 		t.Helper()
@@ -79,7 +80,7 @@ func TestMigrationsRoundTrip(t *testing.T) {
 
 	// A tripwire: a new migration must be added to known above, so that its
 	// Down section is proven too.
-	const migrationsShipped = 11
+	const migrationsShipped = 12
 	sources := len(provider.ListSources())
 	if sources != migrationsShipped {
 		t.Fatalf("the repository ships %d migrations, this test knows %d: extend known and this constant", sources, migrationsShipped)
